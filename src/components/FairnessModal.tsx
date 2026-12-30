@@ -12,11 +12,12 @@ import {
 } from 'lucide-react';
 import type { DrawResult, Language } from '../types/giveaway';
 import { SQUAD_MOTTO_MY } from '../data/roster';
-import { TRANSLATIONS } from '../i18n/translations';
+import { TRANSLATIONS, formatSquadCopy } from '../i18n/translations';
 
 export interface FairnessModalProps {
   open: boolean;
   lang: Language;
+  squadCount: number;
   drawResult: DrawResult | null;
   onClose: () => void;
 }
@@ -24,12 +25,17 @@ export interface FairnessModalProps {
 export function FairnessModal({
   open,
   lang,
+  squadCount,
   drawResult,
   onClose,
 }: FairnessModalProps) {
   const t = TRANSLATIONS[lang];
   const base = import.meta.env.BASE_URL || '/';
   const [copied, setCopied] = useState(false);
+  const totalCount = drawResult?.totalMembers ?? squadCount;
+  const winnerCount = drawResult?.winnerCount ?? Math.min(4, totalCount);
+  const oddsStr = totalCount > 0 ? ((winnerCount / totalCount) * 100).toFixed(1) : '0.0';
+  const fmt = (tpl: string) => formatSquadCopy(tpl, lang, totalCount, winnerCount);
 
   useEffect(() => {
     if (!open) return;
@@ -56,18 +62,18 @@ export function FairnessModal({
   const facts = [
     {
       icon: Users,
-      title: t.fairness.factRosterTitle,
-      desc: t.fairness.factRosterDesc,
+      title: fmt(t.fairness.factRosterTitle),
+      desc: fmt(t.fairness.factRosterDesc),
     },
     {
       icon: Gem,
-      title: t.fairness.factPrizeTitle,
-      desc: t.fairness.factPrizeDesc,
+      title: fmt(t.fairness.factPrizeTitle),
+      desc: fmt(t.fairness.factPrizeDesc),
     },
     {
       icon: Clock,
-      title: t.fairness.factClockTitle,
-      desc: t.fairness.factClockDesc,
+      title: fmt(t.fairness.factClockTitle),
+      desc: fmt(t.fairness.factClockDesc),
     },
   ];
 
@@ -105,7 +111,7 @@ export function FairnessModal({
               >
                 {t.fairness.title}
               </h2>
-              <p className="text-[12px] text-[#94A3B8]">{t.fairness.subtitle}</p>
+              <p className="text-[12px] text-[#94A3B8]">{fmt(t.fairness.subtitle)}</p>
             </div>
           </div>
 
@@ -169,12 +175,11 @@ export function FairnessModal({
             <Hash className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.fairness.formulaHeading}</span>
           </h3>
-          <p className="mt-1.5 text-[12px] text-[#CBD5E1]">{t.fairness.formulaDesc}</p>
+          <p className="mt-1.5 text-[12px] text-[#CBD5E1]">{fmt(t.fairness.formulaDesc)}</p>
           <pre className="font-mono-keep mt-2 overflow-x-auto rounded-xl border border-[#22ECFF]/22 bg-[#04060D] p-3 text-[11px] leading-relaxed text-[#22ECFF]">
-            {`payload = "SUPER_FROZEN_DRAW_V1|" + drawISO + "|" + sortedPeerIds
+            {`payload = "SUPER_FROZEN_DRAW_V2_TOP4|" + drawISO + "|" + sortedPeerIds
 hash    = SHA256(payload)
-index   = BigInt("0x" + hash.slice(0, 16)) % 25n
-winner  = sortedOperatives[index]`}
+winners = fisherYatesShuffle(sortedOperatives, hash).slice(0, ${winnerCount}) // ${winnerCount}/${totalCount} = ${oddsStr}%`}
           </pre>
         </div>
 
@@ -195,9 +200,9 @@ winner  = sortedOperatives[index]`}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#04060D] px-3 py-2">
-                  <p className="text-[10px] text-[#94A3B8]">{t.fairness.winnerIndex}</p>
-                  <p className="font-mono-keep text-[14px] font-bold text-[#22ECFF]">
-                    #{drawResult.winnerIndex}
+                  <p className="text-[10px] text-[#94A3B8]">{t.fairness.winnersSelected}</p>
+                  <p className="font-mono-keep text-[13px] font-bold text-[#22ECFF]">
+                    {drawResult.winnerCount} ({drawResult.winnerIndices.map((i) => `#${i}`).join(', ')})
                   </p>
                 </div>
               </div>

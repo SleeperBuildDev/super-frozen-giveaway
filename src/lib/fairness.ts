@@ -2,6 +2,7 @@ import type { BattleRound, BattleSide, DrawResult, SquadMember } from '../types/
 
 // Tonight Dec 31, 2026 00:00:00 MMT (UTC+06:30) === 2026-12-30T17:30:00.000Z
 export const DEFAULT_TARGET_DRAW_AT_MS = Date.parse('2026-12-31T00:00:00+06:30');
+export const DEFAULT_WINNER_COUNT = 4;
 
 // Standard FIPS 180-4 SHA-256 constants (deterministic pure-JS fallback + sync battle PRNG)
 const SHA256_K = new Uint32Array([
@@ -155,9 +156,9 @@ export function sortMembersByPeerId(members: SquadMember[]): SquadMember[] {
 }
 
 /**
- * Builds the canonical verifiable draw payload string:
- * Official midnight draw: SUPER_FROZEN_DRAW_V1|${targetDrawAtISO}|${sortedByPeerId.map(m => `${m.peerId}:${m.slug}`).join('|')}
- * Local simulation rehearsal (when simulationSalt provided): appends `|SIM:${simulationSalt}`.
+ * Builds the canonical verifiable Top-4 draw payload string:
+ * Official midnight draw: SUPER_FROZEN_DRAW_V2_TOP4|${targetDrawAtISO}|${sortedByPeerId.map(m => `${m.peerId}:${m.slug}`).join('|')}
+ * Local simulation rehearsal (when simulationSalt provided): appends `|SIM|${simulationSalt}`.
  */
 export function buildCanonicalDrawPayload(
   members: SquadMember[],
@@ -171,22 +172,25 @@ export function buildCanonicalDrawPayload(
   const sorted = sortMembersByPeerId(members);
   const targetDrawAtISO = new Date(targetDrawAtMs).toISOString();
   const rosterPart = sorted.map((m) => `${m.peerId}:${m.slug}`).join('|');
-  const saltPart = simulationSalt && simulationSalt.trim().length > 0 ? `|SIM:${simulationSalt.trim()}` : '';
-  const canonicalPayload = `SUPER_FROZEN_DRAW_V1|${targetDrawAtISO}|${rosterPart}${saltPart}`;
+  const saltPart =
+    simulationSalt && simulationSalt.trim().length > 0
+      ? `|SIM|${simulationSalt.trim()}`
+      : '';
+  const canonicalPayload = `SUPER_FROZEN_DRAW_V2_TOP4|${targetDrawAtISO}|${rosterPart}${saltPart}`;
   return { sorted, targetDrawAtISO, canonicalPayload };
 }
 
 /**
- * Deterministic SHA-256 counter-mode uint32 generator seeded from drawHash.
+ * Deterministic SHA-256 counter-mode uint32 generator seeded from drawHash + domain tag.
  */
-function createDeterministicRng(drawHash: string) {
+function createDeterministicRng(drawHash: string, domain = 'SUPER_FROZEN_CLASH_V2') {
   let blockIndex = 0;
   let wordIndex = 8;
   let words: number[] = [];
 
   function nextUint32(): number {
     if (wordIndex >= 8) {
-      const hex = sha256HexSync(`${drawHash}|SUPER_FROZEN_CLASH_V1|${blockIndex}`);
+      const hex = sha256HexSync(`${drawHash}|${domain}|${blockIndex}`);
       blockIndex += 1;
       words = [];
       for (let i = 0; i < 64; i += 8) {
@@ -211,56 +215,72 @@ function createDeterministicRng(drawHash: string) {
 }
 
 /**
- * Builds the deterministic Sticky-Side Left/Right 1v1 Cryo-Clash Gauntlet seeded from drawHash:
- * - Final winner stays 100% uniform 1/N directly from drawHash.
- * - For n >= 4, shuffles the other n - 1 operatives uniformly and places the final winner randomly
- *   into the late dramatic stretch [max(1, n - min(4, ceil(n * 0.25))), n - 1] (1..4 final clashes,
- *   zero early 20-round sweeps!).
- * - Sticky-side arena physics: survivors remain planted on their winning side (left OR right) while
- *   the next operative drops into the opposite vacated side.
+ * Builds the deterministic Sticky-Side Left/Right 1v1 Cryo-Clash Gauntlet reducing N -> K winners
+ * (22 -> 4 over 18 clashes):
+ * - All K winners are already chosen uniformly without replacement (exact K/N = 18.18% each).
+ * - Places the N - K eliminated operatives + winners[0] into the first (N - K + 1) arena slots
+ *   with winners[0] placed randomly in the dramatic late stretch ([15..18] for N=22, K=4) so the
+ *   first ~14-17 clashes are pure chaotic 50/50 Left/Right brawls with zero early sweeps.
+ * - Places winners[1..K-1] in the final K - 1 gallery slots (indices 19, 20, 21 for N=22, K=4).
+ * - Runs N - K Sticky-Side Left/Right rounds (`remainingAfter` counting down to K = 4).
+ * - After the final round, the exact K un-eliminated operatives equal `winners` 100%!
  */
 export function buildDeterministicBattle(
   sortedMembers: SquadMember[],
-  winner: SquadMember,
+  winners: SquadMember[],
   drawHash: string,
 ): { battleLineup: SquadMember[]; battleRounds: BattleRound[] } {
   const n = sortedMembers.length;
-  if (n === 0) {
+  const k = winners.length;
+  if (n === 0 || k === 0) {
     return { battleLineup: [], battleRounds: [] };
   }
-  if (n === 1) {
-    return { battleLineup: [sortedMembers[0]], battleRounds: [] };
+  const totalRounds = Math.max(0, n - k);
+  if (totalRounds === 0) {
+    return { battleLineup: [...sortedMembers], battleRounds: [] };
   }
 
-  const rng = createDeterministicRng(drawHash);
-  let lineup: SquadMember[];
+  const rng = createDeterministicRng(drawHash, 'SUPER_FROZEN_CLASH_V2');
+  const winnerIds = new Set(winners.map((w) => w.id));
+  const arenaWinner = winners[0];
+  const galleryWinners = winners.slice(1);
+  const eliminatedPool = sortedMembers.filter((m) => !winnerIds.has(m.id));
 
-  if (n >= 4) {
-    const others = sortedMembers.filter((m) => m.id !== winner.id);
-    for (let i = others.length - 1; i > 0; i--) {
-      const j = rng.nextInt(i + 1);
-      const tmp = others[i];
-      others[i] = others[j];
-      others[j] = tmp;
-    }
-    const lateMin = Math.max(1, n - Math.min(4, Math.ceil(n * 0.25)));
-    const winnerSlot = lateMin + rng.nextInt(n - lateMin);
-    lineup = [...others.slice(0, winnerSlot), winner, ...others.slice(winnerSlot)];
+  // Shuffle eliminated operatives uniformly
+  for (let i = eliminatedPool.length - 1; i > 0; i--) {
+    const j = rng.nextInt(i + 1);
+    const tmp = eliminatedPool[i];
+    eliminatedPool[i] = eliminatedPool[j];
+    eliminatedPool[j] = tmp;
+  }
+
+  const arenaSize = eliminatedPool.length + 1; // N - K + 1 (22 for N=25, K=4)
+  let arenaLineup: SquadMember[];
+  if (arenaSize >= 4) {
+    // Late dramatic stretch: [17..21] when arenaSize === 22
+    const lateSpan = Math.min(5, Math.max(1, Math.floor(arenaSize * 0.25)));
+    const lateMin = Math.max(1, arenaSize - lateSpan);
+    const winnerSlot = lateMin + rng.nextInt(arenaSize - lateMin);
+    arenaLineup = [
+      ...eliminatedPool.slice(0, winnerSlot),
+      arenaWinner,
+      ...eliminatedPool.slice(winnerSlot),
+    ];
   } else {
-    lineup = [...sortedMembers];
-    for (let i = n - 1; i > 0; i--) {
+    arenaLineup = [...eliminatedPool, arenaWinner];
+    for (let i = arenaLineup.length - 1; i > 0; i--) {
       const j = rng.nextInt(i + 1);
-      const tmp = lineup[i];
-      lineup[i] = lineup[j];
-      lineup[j] = tmp;
+      const tmp = arenaLineup[i];
+      arenaLineup[i] = arenaLineup[j];
+      arenaLineup[j] = tmp;
     }
   }
 
-  const totalRounds = n - 1;
+  const battleLineup: SquadMember[] = [...arenaLineup, ...galleryWinners];
   const battleRounds: BattleRound[] = [];
 
-  let leftFighter = lineup[0];
-  let rightFighter = lineup[1];
+  let leftFighter = battleLineup[0];
+  let rightFighter = battleLineup[1];
   let incomingSide: BattleSide = 'right';
   let prevSurvivorId: string | null = null;
   let prevStreak = 0;
@@ -269,10 +289,10 @@ export function buildDeterministicBattle(
     let survivor: SquadMember;
     let eliminated: SquadMember;
 
-    if (leftFighter.id === winner.id) {
+    if (leftFighter.id === arenaWinner.id) {
       survivor = leftFighter;
       eliminated = rightFighter;
-    } else if (rightFighter.id === winner.id) {
+    } else if (rightFighter.id === arenaWinner.id) {
       survivor = rightFighter;
       eliminated = leftFighter;
     } else {
@@ -301,7 +321,7 @@ export function buildDeterministicBattle(
     if (roundIndex + 1 < totalRounds) {
       prevSurvivorId = survivor.id;
       prevStreak = survivorStreak;
-      const nextChallenger = lineup[roundIndex + 2];
+      const nextChallenger = battleLineup[roundIndex + 2];
       if (survivingSide === 'left') {
         leftFighter = survivor;
         rightFighter = nextChallenger;
@@ -314,18 +334,19 @@ export function buildDeterministicBattle(
     }
   }
 
-  return { battleLineup: lineup, battleRounds };
+  return { battleLineup, battleRounds };
 }
 
 /**
- * Provably fair deterministic winner selection + 1v1 Sticky-Side Cryo-Clash Gauntlet.
- * Pass `simulationSalt` ONLY for Admin "Simulate Final 15s" local previews so each test run picks
- * a fresh random fighter/clash without altering the official Dec 31 00:00:00 MMT result!
+ * Provably fair deterministic Top-4 winner selection (exact 4/22 = 18.18% without replacement)
+ * + 18-round Sticky-Side 1v1 Cryo-Clash Gauntlet (`22 -> 4` survivors).
+ * Pass `simulationSalt` ONLY for Admin "Simulate Final 15s" local previews.
  */
 export async function computeProvablyFairWinner(
   members: SquadMember[],
   targetDrawAtMs: number = DEFAULT_TARGET_DRAW_AT_MS,
   simulationSalt?: string,
+  winnerCount: number = DEFAULT_WINNER_COUNT,
 ): Promise<DrawResult | null> {
   const { sorted, canonicalPayload } = buildCanonicalDrawPayload(
     members,
@@ -335,16 +356,30 @@ export async function computeProvablyFairWinner(
   if (sorted.length === 0) return null;
 
   const drawHash = await computeSha256Hex(canonicalPayload);
-  const first64Bits = BigInt(`0x${drawHash.slice(0, 16)}`);
-  const winnerIndex = Number(first64Bits % BigInt(sorted.length));
-  const winner = sorted[winnerIndex];
-  const { battleLineup, battleRounds } = buildDeterministicBattle(sorted, winner, drawHash);
+  const k = Math.max(1, Math.min(winnerCount, sorted.length));
+
+  // Unbiased Fisher-Yates shuffle on canonical indices [0..n-1], taking first k without replacement
+  const selectRng = createDeterministicRng(drawHash, 'SUPER_FROZEN_TOP4_SELECT_V2');
+  const indices = sorted.map((_, idx) => idx);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = selectRng.nextInt(i + 1);
+    const tmp = indices[i];
+    indices[i] = indices[j];
+    indices[j] = tmp;
+  }
+
+  const winnerIndices = indices.slice(0, k);
+  const winners = winnerIndices.map((idx) => sorted[idx]);
+  const { battleLineup, battleRounds } = buildDeterministicBattle(sorted, winners, drawHash);
 
   return {
-    winner,
+    winners,
+    winner: winners[0],
+    winnerIndices,
+    winnerIndex: winnerIndices[0],
+    winnerCount: winners.length,
     totalMembers: sorted.length,
     drawHash,
-    winnerIndex,
     drawnAtMs: targetDrawAtMs,
     canonicalPayload,
     battleLineup,

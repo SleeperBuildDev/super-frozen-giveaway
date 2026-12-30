@@ -54,23 +54,20 @@ export interface Translations {
     alignSub: string;
     roundPrefix: string;
     finalClashBadge: string;
-    survivorsLeft: string;
+    survivorsLeftPrefix: string;
+    topWinSuffix: string;
     eliminated: string;
     advances: string;
     lastStandingFlash: string;
-    lastSurvivorBadge: string;
-    survivedTemplate: string;
-    survivedSingle: string;
-    soleSurvivor: string;
+    top4CrownedBadge: string;
     officialWinner: string;
-    privateMemberNote: string;
+    privateShort: string;
     prizeHeading: string;
     prizePremiumTitle: string;
     prizePremiumSub: string;
     prizeNftTitle: string;
     prizeNftSub: string;
     selectedTag: string;
-    openTelegram: string;
     copyProof: string;
     proofCopied: string;
     replayBattle: string;
@@ -99,7 +96,7 @@ export interface Translations {
     copyHash: string;
     copied: string;
     operativesCount: string;
-    winnerIndex: string;
+    winnersSelected: string;
     close: string;
   };
   admin: {
@@ -124,12 +121,41 @@ export interface Translations {
   };
 }
 
+const MY_DIGITS = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+
+export function toLocaleDigits(value: number | string, lang: Language): string {
+  const str = String(value);
+  if (lang !== 'my') return str;
+  return str.replace(/\d/g, (d) => MY_DIGITS[Number(d)] ?? d);
+}
+
+/**
+ * Replaces `{total}`, `{clashes}`, `{winners}`, and `{odds}` placeholders dynamically
+ * from the active SQUAD_ROSTER length so zero hardcoded roster counts ever drift.
+ */
+export function formatSquadCopy(
+  template: string,
+  lang: Language,
+  total: number,
+  winners = 4,
+): string {
+  const safeTotal = Math.max(0, total);
+  const safeWinners = Math.min(winners, safeTotal);
+  const clashes = Math.max(0, safeTotal - safeWinners);
+  const odds = safeTotal > 0 ? ((safeWinners / safeTotal) * 100).toFixed(1) : '0.0';
+  return template
+    .replace(/\{total\}/g, toLocaleDigits(safeTotal, lang))
+    .replace(/\{clashes\}/g, toLocaleDigits(clashes, lang))
+    .replace(/\{winners\}/g, toLocaleDigits(safeWinners, lang))
+    .replace(/\{odds\}/g, toLocaleDigits(odds, lang));
+}
+
 export const TRANSLATIONS: Record<Language, Translations> = {
   en: {
     brand: {
       name: 'Super FROZEN TEAM',
-      prizeShort: '12M PREMIUM OR NFT',
-      prizeFull: "WINNER'S CHOICE · 12M PREMIUM OR NFT",
+      prizeShort: '4 WINNERS · 3M OR NFT',
+      prizeFull: '4 WINNERS · 3M PREMIUM OR NFT EACH',
       simulationTag: 'SIMULATION',
       officialTag: 'MIDNIGHT LIVE',
     },
@@ -144,7 +170,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     countdown: {
       liveDrawPrefix: 'CRYO DRAW',
       targetLabel: 'DEC 31 · 12:00 AM MMT',
-      lockedStrip: "25 OPERATIVES LOCKED · WINNER'S CHOICE: 12M PREMIUM OR NFT",
+      lockedStrip: '{total} OPERATIVES LOCKED · {winners} WINNERS · 3M PREMIUM OR NFT EACH',
       ignitionLabel: 'CRYO IGNITION · FINAL 10 MIN',
       hyperdriveLabel: 'BREACH ALERT · FINAL 60 SECONDS',
       finalSecondsLabel: 'BREACH IMMINENT',
@@ -159,9 +185,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       searchPlaceholder: 'Search teammate...',
       noMatches: 'No teammate matches your search',
       clearSearch: 'Clear',
-      footerHint: 'Tap any photo to locate in 3D · Prize: 12M Telegram Premium or NFT',
-      drawCompleteTitle: 'Last Survivor Crowned',
-      viewWinnerCard: 'Winner Card',
+      footerHint: 'Tap any photo to locate in 3D · 4 Winners: 3M Premium or NFT each',
+      drawCompleteTitle: 'Top 4 Survivors Crowned',
+      viewWinnerCard: 'Top 4 Card',
       tierOwner: 'OWNER',
       tierFounder: 'FOUNDER',
       tierAdmin: 'ADMIN',
@@ -176,79 +202,76 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     winner: {
       alignEyebrow: 'CRYO ARENA LINEUP FORMING',
-      alignSub: 'Aligning all 25 operatives for 1v1 cryo elimination...',
+      alignSub: 'Aligning {total} operatives — {clashes} clashes until Top {winners} survive...',
       roundPrefix: 'CLASH',
-      finalClashBadge: 'FINAL 1V1 CRYO CLASH',
-      survivorsLeft: 'SURVIVORS LEFT',
+      finalClashBadge: 'FINAL CUT · 5 → 4 WINNERS',
+      survivorsLeftPrefix: 'LEFT',
+      topWinSuffix: 'TOP 4 WIN',
       eliminated: 'SHATTERED',
       advances: 'SURVIVES!',
-      lastStandingFlash: 'LAST SURVIVOR!',
-      lastSurvivorBadge: 'LAST SURVIVOR',
-      survivedTemplate: 'SURVIVED {n} CLASHES',
-      survivedSingle: 'SURVIVED 1 CLASH',
-      soleSurvivor: 'SOLE OPERATIVE CROWNED',
-      officialWinner: 'OFFICIAL MIDNIGHT WINNER',
-      privateMemberNote: 'Private Account — Verified in Super FROZEN TEAM',
-      prizeHeading: "WINNER'S CHOICE — TAP TO SELECT PRIZE",
-      prizePremiumTitle: '12 Months Telegram Premium',
-      prizePremiumSub: 'Full 1-Year Subscription',
+      lastStandingFlash: 'TOP 4 LOCKED!',
+      top4CrownedBadge: '4 SURVIVORS CROWNED · TOP 4 WINNERS',
+      officialWinner: 'OFFICIAL MIDNIGHT TOP 4',
+      privateShort: 'Private Account',
+      prizeHeading: 'EACH WINNER CHOOSES — 3M PREMIUM OR NFT',
+      prizePremiumTitle: '3 Months Telegram Premium',
+      prizePremiumSub: '3-Month Subscription',
       prizeNftTitle: 'Telegram Collectible NFT',
       prizeNftSub: 'Rare On-Chain Gift',
-      selectedTag: 'SELECTED',
-      openTelegram: 'Open',
-      copyProof: 'Copy Proof',
-      proofCopied: 'Copied!',
+      selectedTag: 'CHOICE',
+      copyProof: 'Copy All 4 Winners Proof',
+      proofCopied: 'All 4 Winners Copied!',
       replayBattle: 'Replay 1v1 Battle',
       explore3d: 'Explore 3D Arena',
       totalOperatives: 'Squad Pool',
       drawTime: 'Draw Time (MMT)',
       drawHash: 'Verifiable SHA-256 Hash',
-      simulationNotice: 'Random local simulation — official Dec 31 midnight draw untouched.',
+      simulationNotice: 'Random 4-winner simulation — official Dec 31 midnight draw untouched.',
       returnToLive: 'Back to Live Countdown',
     },
     fairness: {
-      title: 'Super FROZEN · Fair Draw',
-      subtitle: 'Deterministic SHA-256 1v1 Cryo-Clash identical on every squad phone.',
+      title: 'Super FROZEN · Fair Top 4',
+      subtitle: 'Deterministic SHA-256 {total} → {winners} Cryo-Clash identical on every phone.',
       mottoLabel: 'OFFICIAL SQUAD MOTTO',
       factsHeading: 'Verified Rules & Roster',
-      factRosterTitle: '25 Locked Operatives (Host Excluded)',
+      factRosterTitle: '{total} Locked Operatives · {winners} Winners ({odds}% Each)',
       factRosterDesc:
-        'All 25 real Super FROZEN TEAM members are pre-loaded with their Telegram Peer IDs and profile photos — zero duplicate entries or outsiders.',
-      factPrizeTitle: "Winner's Choice: 12M Premium OR NFT",
+        'All {total} eligible Super FROZEN TEAM members are pre-loaded with equal {winners}/{total} ({odds}%) odds without replacement.',
+      factPrizeTitle: 'Each Winner Chooses: 3M Premium OR NFT',
       factPrizeDesc:
-        'The Last Survivor chooses between a 12-Month Telegram Premium subscription or a Telegram Collectible NFT.',
+        'Each of the {winners} surviving winners chooses either 3 Months Telegram Premium or a Telegram Collectible NFT.',
       factClockTitle: 'Server-Synced Dec 31 · 00:00:00 MMT',
       factClockDesc:
-        'Countdown syncs directly to authoritative UTC server headers (converted to MMT UTC+6:30) so every phone clashes simultaneously.',
-      formulaHeading: 'Deterministic SHA-256 Protocol',
+        'Countdown syncs directly to authoritative UTC server headers (MMT UTC+6:30) so all {clashes} clashes run simultaneously.',
+      formulaHeading: 'Deterministic SHA-256 Top 4 Protocol',
       formulaDesc:
-        'Members are sorted by numeric Telegram Peer ID ASC, combined with the exact ISO draw timestamp, hashed via SHA-256, and used to pick the uniform 1/25 winner and sticky-side 1v1 battle bracket.',
+        'Members are sorted by Telegram Peer ID ASC, hashed via SHA-256 with the ISO draw timestamp, Fisher-Yates shuffled uniformly to select {winners} distinct winners, and staged into {clashes} sticky-side 1v1 clashes ({total} → {winners}).',
       liveProofHeading: 'Draw Verification Hash',
       pendingDraw:
-        'The official SHA-256 Draw Hash publishes automatically at Dec 31 · 00:00:00 MMT once the Cryo-Clash Gauntlet finishes.',
+        'The official SHA-256 Draw Hash publishes automatically at Dec 31 · 00:00:00 MMT once the Top 4 survive.',
       copyHash: 'Copy Hash',
       copied: 'Copied',
       operativesCount: 'Operatives',
-      winnerIndex: 'Index',
+      winnersSelected: 'Winners',
       close: 'Close',
     },
     admin: {
       title: 'Cryo Command Deck',
-      subtitle: 'Super FROZEN TEAM Organizer Preview',
+      subtitle: 'Super FROZEN TEAM Top 4 Organizer Preview',
       pinTitle: 'Organizer PIN Required',
-      pinDesc: 'Enter the organizer PIN to test the 15s Cryo-Clash rehearsal locally.',
+      pinDesc: 'Enter the organizer PIN to rehearse the {total} → {winners} Cryo-Clash locally.',
       pinPlaceholder: 'Enter PIN',
       unlockBtn: 'Unlock Deck',
       invalidPin: 'Invalid PIN. Try again.',
       lockBtn: 'Lock',
-      simHeading: '1v1 Cryo-Clash Rehearsal (Local)',
+      simHeading: 'Top 4 Cryo-Clash Rehearsal (Local)',
       simDesc:
-        'Preview 15s → 10..1 → Real-Avatar 1v1 Cryo Clash → Winner Coronation locally without affecting midnight.',
-      simRunRandom: 'Simulate Final 15s (Random Test Winner)',
-      simRunOfficial: 'Preview Official Midnight Draw (15s)',
+        'Preview 15s → 10..1 → {clashes} Real-Avatar 1v1 Clashes ({total} → {winners}) → {winners}-Winner Coronation without affecting midnight.',
+      simRunRandom: 'Simulate Final 15s (4 Random Winners)',
+      simRunOfficial: 'Preview Official Midnight Draw (Top 4)',
       simResetLive: 'Return to Live Dec 31 Countdown',
       simActiveNotice: 'Simulation preview is active on this device only.',
-      rosterHeading: 'Locked 25-Member Roster',
+      rosterHeading: 'Locked Squad Roster',
       rosterSearchPlaceholder: 'Filter operatives...',
       locateBtn: 'Focus',
       close: 'Close',
@@ -257,8 +280,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   my: {
     brand: {
       name: 'Super FROZEN TEAM',
-      prizeShort: '12M PREMIUM သို့မဟုတ် NFT',
-      prizeFull: 'ကံထူးရှင်စိတ်ကြိုက် · 12M PREMIUM သို့မဟုတ် NFT',
+      prizeShort: '၄ ဦး · 3M သို့မဟုတ် NFT',
+      prizeFull: 'အနိုင်ရသူ ၄ ဦး · 3M PREMIUM သို့မဟုတ် NFT',
       simulationTag: 'အစမ်းကြည့်',
       officialTag: 'ညသန်းခေါင် တိုက်ရိုက်',
     },
@@ -273,7 +296,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     countdown: {
       liveDrawPrefix: 'တိုက်ရိုက်မဲဖောက်ချိန်',
       targetLabel: 'ဒီဇင်ဘာ ၃၁ · ည ၁၂:၀၀ MMT',
-      lockedStrip: 'အဖွဲ့ဝင် ၂၅ ဦး စာရင်းသွင်းပြီး · 12M PREMIUM သို့မဟုတ် NFT',
+      lockedStrip: 'အဖွဲ့ဝင် {total} ဦး · အနိုင်ရသူ {winners} ဦး · 3M PREMIUM သို့မဟုတ် NFT',
       ignitionLabel: 'နောက်ဆုံး ၁၀ မိနစ် အရှိန်မြှင့်နေသည်',
       hyperdriveLabel: 'နောက်ဆုံး ၆၀ စက္ကန့် အထူးစတင်နေသည်',
       finalSecondsLabel: 'မဲဖောက်တော့မည်',
@@ -288,9 +311,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       searchPlaceholder: 'အဖွဲ့ဝင်ရှာရန်...',
       noMatches: 'ရှာဖွေမှုနှင့် ကိုက်ညီသော အဖွဲ့ဝင်မရှိပါ',
       clearSearch: 'ရှင်းရန်',
-      footerHint: '3D တွင်ရှာရန် ပုံကိုနှိပ်ပါ · ဆု: 12M Telegram Premium သို့မဟုတ် NFT',
-      drawCompleteTitle: 'နောက်ဆုံးကျန်ရှိသူ ကံထူးရှင် ထွက်ပေါ်ပြီး',
-      viewWinnerCard: 'ကံထူးရှင်ကတ်ကြည့်ရန်',
+      footerHint: '3D တွင်ရှာရန် ပုံကိုနှိပ်ပါ · အနိုင်ရသူ ၄ ဦး (3M Premium သို့မဟုတ် NFT)',
+      drawCompleteTitle: 'ကံထူးရှင် ၄ ဦး ထွက်ပေါ်ပြီး',
+      viewWinnerCard: 'ကံထူးရှင် ၄ ဦးကတ်',
       tierOwner: 'OWNER',
       tierFounder: 'FOUNDER',
       tierAdmin: 'ADMIN',
@@ -304,29 +327,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       close: 'ပိတ်ရန်',
     },
     winner: {
-      alignEyebrow: 'တိုက်ပွဲဝင် ၂၅ ဦး စီတန်းနေပါသည်',
-      alignSub: '၁ ဦးချင်း ရေခဲတိုက်ပွဲအတွက် အဖွဲ့ဝင်အားလုံး ပြင်ဆင်နေသည်...',
+      alignEyebrow: 'တိုက်ပွဲဝင် {total} ဦး စီတန်းနေပါသည်',
+      alignSub: 'အဖွဲ့ဝင် {total} ဦး စီတန်းနေသည် — ထိပ်ဆုံး {winners} ဦးကျန်သည်အထိ ယှဉ်ပြိုင်မည်...',
       roundPrefix: 'ပွဲစဉ်',
-      finalClashBadge: 'နောက်ဆုံး ဗိုလ်လုပွဲ 1v1',
-      survivorsLeft: 'ဦး ကျန်ရှိသည်',
+      finalClashBadge: 'နောက်ဆုံးပွဲစဉ် · ၅ → ၄ ဦး',
+      survivorsLeftPrefix: 'ဦးကျန်',
+      topWinSuffix: 'ထိပ်ဆုံး ၄ ဦးနိုင်',
       eliminated: 'ကြေမွထွက်ခွာ',
       advances: 'အနိုင်ရ!',
-      lastStandingFlash: 'နောက်ဆုံးကျန်ရှိသူ!',
-      lastSurvivorBadge: 'နောက်ဆုံးကျန်ရှိသူ',
-      survivedTemplate: 'ပွဲစဉ် {n} ပွဲ အနိုင်ရ',
-      survivedSingle: 'ပွဲစဉ် ၁ ပွဲ အနိုင်ရ',
-      soleSurvivor: 'တစ်ဦးတည်းသော ကံထူးရှင်',
-      officialWinner: 'တရားဝင် ညသန်းခေါင် ကံထူးရှင်',
-      privateMemberNote: 'သီးသန့်အကောင့် — Super FROZEN TEAM အဖွဲ့ဝင်အစစ်',
-      prizeHeading: 'ကံထူးရှင်စိတ်ကြိုက် — ဆုရွေးချယ်ရန် နှိပ်ပါ',
-      prizePremiumTitle: '၁၂ လစာ Telegram Premium',
-      prizePremiumSub: 'တစ်နှစ်အပြည့် Subscription',
+      lastStandingFlash: 'ထိပ်ဆုံး ၄ ဦး အတည်ပြုပြီး!',
+      top4CrownedBadge: 'နောက်ဆုံးကျန်ရှိသူ ၄ ဦး · ကံထူးရှင်များ',
+      officialWinner: 'တရားဝင် ညသန်းခေါင် ကံထူးရှင် ၄ ဦး',
+      privateShort: 'သီးသန့်အကောင့်',
+      prizeHeading: 'ကံထူးရှင်တစ်ဦးချင်း စိတ်ကြိုက်ရွေးချယ်နိုင်သည်',
+      prizePremiumTitle: '၃ လစာ Telegram Premium',
+      prizePremiumSub: '၃ လအပြည့် Subscription',
       prizeNftTitle: 'Telegram Collectible NFT',
       prizeNftSub: 'ရှားပါး On-Chain လက်ဆောင်',
-      selectedTag: 'ရွေးချယ်ပြီး',
-      openTelegram: 'ဖွင့်ရန်',
-      copyProof: 'သက်သေကူးရန်',
-      proofCopied: 'ကူးယူပြီး!',
+      selectedTag: 'ရွေးချယ်မှု',
+      copyProof: '၄ ဦးလုံး သက်သေကူးရန်',
+      proofCopied: '၄ ဦးလုံး ကူးယူပြီး!',
       replayBattle: '1v1 တိုက်ပွဲ ပြန်ကြည့်ရန်',
       explore3d: '3D မြင်ကွင်းကြည့်ရန်',
       totalOperatives: 'အဖွဲ့ဝင်စုစုပေါင်း',
@@ -336,48 +356,48 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       returnToLive: 'တိုက်ရိုက်အချိန်သို့ ပြန်သွားရန်',
     },
     fairness: {
-      title: 'Super FROZEN · တရားမျှတမှု',
-      subtitle: 'ဖုန်းတိုင်းတွင် တူညီစွာ တွက်ချက်ပြသသော SHA-256 1v1 တိုက်ပွဲစနစ်။',
+      title: 'Super FROZEN · တရားမျှတသော Top 4',
+      subtitle: 'ဖုန်းတိုင်းတွင် တူညီစွာ တွက်ချက်ပြသသော SHA-256 {total} → {winners} တိုက်ပွဲစနစ်။',
       mottoLabel: 'တရားဝင် အဖွဲ့ဆောင်ပုဒ်',
       factsHeading: 'စည်းမျဉ်းနှင့် အဖွဲ့ဝင်စာရင်း',
-      factRosterTitle: 'အဖွဲ့ဝင် ၂၅ ဦး အပြည့် (Host မပါဝင်ပါ)',
+      factRosterTitle: 'အဖွဲ့ဝင် {total} ဦး · ကံထူးရှင် {winners} ဦး (တစ်ဦးလျှင် {odds}%)',
       factRosterDesc:
-        'Super FROZEN TEAM အဖွဲ့ဝင် ၂၅ ဦးလုံးကို Telegram Peer ID နှင့် ပရိုဖိုင်ပုံအစစ်များဖြင့် ကြိုတင်ထည့်သွင်းထားပါသည်။',
-      factPrizeTitle: 'ကံထူးရှင်စိတ်ကြိုက် · 12M Premium သို့မဟုတ် NFT',
+        'Super FROZEN TEAM ပါဝင်ခွင့်ရှိသူ {total} ဦးလုံးကို တူညီသော {winners}/{total} ({odds}%) အခွင့်အရေးဖြင့် ကြိုတင်ထည့်သွင်းထားပါသည်။',
+      factPrizeTitle: 'တစ်ဦးချင်း စိတ်ကြိုက် · 3M Premium သို့မဟုတ် NFT',
       factPrizeDesc:
-        'နောက်ဆုံးကျန်ရှိသော ကံထူးရှင်သည် ၁၂ လစာ Telegram Premium သို့မဟုတ် Telegram Collectible NFT ကို စိတ်ကြိုက်ရွေးချယ်နိုင်ပါသည်။',
+        'နောက်ဆုံးကျန်ရှိသော ကံထူးရှင် {winners} ဦးလုံးသည် ၃ လစာ Telegram Premium သို့မဟုတ် Telegram Collectible NFT ကို စိတ်ကြိုက်ရွေးချယ်နိုင်ပါသည်။',
       factClockTitle: 'ဆာဗာအချိန် ဒီဇင်ဘာ ၃၁ · ၀၀:၀၀:၀၀ MMT',
       factClockDesc:
-        'ဆာဗာစံတော်ချိန်နှင့် ချိတ်ဆက်ထား၍ အဖွဲ့ဝင်အားလုံး၏ ဖုန်းတွင် တစ်ပြိုင်နက်တည်း မဲဖောက်ပြသပါမည်။',
-      formulaHeading: 'SHA-256 တွက်ချက်ပုံ',
+        'ဆာဗာစံတော်ချိန်နှင့် ချိတ်ဆက်ထား၍ အဖွဲ့ဝင်အားလုံး၏ ဖုန်းတွင် တစ်ပြိုင်နက်တည်း ပွဲစဉ် {clashes} ပွဲ ယှဉ်ပြိုင်ပြသပါမည်။',
+      formulaHeading: 'SHA-256 Top 4 တွက်ချက်ပုံ',
       formulaDesc:
-        'အဖွဲ့ဝင် ၂၅ ဦးကို Telegram Peer ID အစဉ်လိုက်စီပြီး မဲဖောက်ချိန်နှင့်ပေါင်းကာ SHA-256 ဖြင့် ၁/၂၅ တရားမျှတသော ကံထူးရှင်နှင့် 1v1 တိုက်ပွဲအစီအစဉ်ကို တွက်ချက်ပါသည်။',
+        'အဖွဲ့ဝင် {total} ဦးကို Telegram Peer ID အစဉ်လိုက်စီပြီး မဲဖောက်ချိန်နှင့်ပေါင်းကာ SHA-256 ဖြင့် တရားမျှတသော ကံထူးရှင် {winners} ဦးနှင့် 1v1 ပွဲစဉ် {clashes} ပွဲကို တွက်ချက်ပါသည်။',
       liveProofHeading: 'မဲဖောက်မှု သက်သေကုဒ်',
       pendingDraw:
-        'ဒီဇင်ဘာ ၃၁ ည ၁၂:၀၀ MMT တိုက်ပွဲပြီးဆုံးသည်နှင့် စစ်ဆေးနိုင်သော SHA-256 ကုဒ်ကို ဤနေရာတွင် အလိုအလျောက် ဖော်ပြပါမည်။',
+        'ဒီဇင်ဘာ ၃၁ ည ၁၂:၀၀ MMT ထိပ်ဆုံး ၄ ဦး ထွက်ပေါ်သည်နှင့် စစ်ဆေးနိုင်သော SHA-256 ကုဒ်ကို ဤနေရာတွင် အလိုအလျောက် ဖော်ပြပါမည်။',
       copyHash: 'ကုဒ်ကူးယူရန်',
       copied: 'ကူးယူပြီး',
       operativesCount: 'အဖွဲ့ဝင်',
-      winnerIndex: 'နံပါတ်',
+      winnersSelected: 'ကံထူးရှင်',
       close: 'ပိတ်ရန်',
     },
     admin: {
       title: 'Cryo ထိန်းချုပ်ခန်း',
-      subtitle: 'Super FROZEN TEAM အစမ်းကြည့်ရှုခန်း',
+      subtitle: 'Super FROZEN TEAM Top 4 အစမ်းကြည့်ရှုခန်း',
       pinTitle: 'စီစဉ်သူ PIN ထည့်သွင်းပါ',
-      pinDesc: '၁၅ စက္ကန့် အစမ်း Cryo-Clash တိုက်ပွဲကို ကြည့်ရှုရန် PIN ထည့်ပါ။',
+      pinDesc: '{total} → {winners} ဦး Cryo-Clash အစမ်းတိုက်ပွဲကို ကြည့်ရှုရန် PIN ထည့်ပါ။',
       pinPlaceholder: 'PIN ထည့်သွင်းပါ',
       unlockBtn: 'ဖွင့်မည်',
       invalidPin: 'PIN မှားယွင်းနေပါသည်။ ထပ်မံကြိုးစားပါ။',
       lockBtn: 'ပိတ်မည်',
-      simHeading: '1v1 Cryo-Clash အစမ်းကြည့်ရန်',
+      simHeading: 'Top 4 Cryo-Clash အစမ်းကြည့်ရန်',
       simDesc:
-        'တကယ့်ညသန်းခေါင်ရလဒ်ကို မထိခိုက်ဘဲ ၁၅ စက္ကန့် → ၁၀..၁ → ပရိုဖိုင်ပုံ 1v1 တိုက်ပွဲ → ကံထူးရှင်ကြေညာမှုကို အစမ်းကြည့်နိုင်သည်။',
-      simRunRandom: '၁၅ စက္ကန့် အစမ်း (ကျပန်း ကံထူးရှင်)',
-      simRunOfficial: 'တရားဝင် ညသန်းခေါင်ပွဲ အစမ်း (၁၅ စက္ကန့်)',
+        'တကယ့်ညသန်းခေါင်ရလဒ်ကို မထိခိုက်ဘဲ ၁၅ စက္ကန့် → ၁၀..၁ → ပွဲစဉ် {clashes} ပွဲ ({total} → {winners} ဦး) → ကံထူးရှင် {winners} ဦးကြေညာမှုကို အစမ်းကြည့်နိုင်သည်။',
+      simRunRandom: '၁၅ စက္ကန့် အစမ်း (ကျပန်း ကံထူးရှင် ၄ ဦး)',
+      simRunOfficial: 'တရားဝင် ညသန်းခေါင်ပွဲ အစမ်း (၄ ဦး)',
       simResetLive: 'ဒီဇင်ဘာ ၃၁ တိုက်ရိုက်အချိန်သို့ ပြန်သွားမည်',
       simActiveNotice: 'လက်ရှိတွင် သင့်ဖုန်းပေါ်၌သာ အစမ်းပြသနေပါသည်။',
-      rosterHeading: 'စာရင်းဝင် အဖွဲ့ဝင် ၂၅ ဦး',
+      rosterHeading: 'စာရင်းဝင် အဖွဲ့ဝင်များ',
       rosterSearchPlaceholder: 'အဖွဲ့ဝင်ရှာရန်...',
       locateBtn: 'ရှာရန်',
       close: 'ပိတ်ရန်',

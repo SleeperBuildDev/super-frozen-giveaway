@@ -5,8 +5,8 @@
 
 ---
 
-**Project:** Super FROZEN TEAM — Midnight Giveaway (Winner's Choice: 12M Telegram Premium OR Telegram Collectible NFT)  
-**Category:** Interactive 3D Cryo-Clash Live Arena & Pre-Loaded 25-Operative Draw  
+**Project:** Super FROZEN TEAM — Midnight Giveaway (4 Winners · Each Chooses 3M Telegram Premium OR Telegram Collectible NFT)  
+**Category:** Interactive 3D Cryo-Clash Live Arena & Pre-Loaded 22-Operative Top-4 Draw  
 **Design Dials:** Variance 8/10 (Sharp Cyber-Tactical Asymmetric) | Motion 9/10 (Cinematic GSAP + WebGL) | Density 4/10 (Unobstructed 3D Center Stage)
 
 ---
@@ -60,7 +60,7 @@
 
 - **Inline Squad Animated Emoji (`assets/super-frozen-emoji.webp`)**: `100×100` transparent animated WebP (90 frames, plays automatically on iOS Safari, Android Chrome & Telegram WebView). Displayed inline beside **`Super FROZEN TEAM`** in `HeaderBar`, inside `MemberCard`, and beside the squad crest in `WinnerOverlay`.
 - **Animated Group Sticker (`assets/super-frozen-sticker.webp`)**: `256×256` transparent animated WebP. Featured prominently in `WinnerOverlay` Coronation Card and `FairnessModal`.
-- **25 Real Teammate Profile Pictures (`avatars/<slug>.webp`)**: Displayed inside `SquadDock` swipeable chips, `MemberCard`, `WinnerOverlay` 1v1 VS avatars, Coronation winner frame, and live 3D fighter balls.
+- **22 Real Teammate Profile Pictures (`avatars/<slug>.webp`)**: Displayed inside `SquadDock` swipeable chips, `MemberCard`, `WinnerOverlay` 1v1 VS avatars, Coronation quad frame, and live 3D fighter balls.
 
 ---
 

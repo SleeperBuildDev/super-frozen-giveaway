@@ -12,7 +12,7 @@ export type BattlePhase = 'align' | 'duel' | 'clash' | 'done';
 
 export type BattleSide = 'left' | 'right';
 
-export type PrizeChoice = 'premium_12m' | 'telegram_nft';
+export type PrizeChoice = 'premium_3m' | 'telegram_nft';
 
 export type SquadTier = 'owner' | 'founder' | 'admin' | 'member';
 
@@ -46,10 +46,13 @@ export interface BattleRound {
 }
 
 export interface DrawResult {
+  winners: SquadMember[];
   winner: SquadMember;
+  winnerIndices: number[];
+  winnerIndex: number;
+  winnerCount: number;
   totalMembers: number;
   drawHash: string;
-  winnerIndex: number;
   drawnAtMs: number;
   canonicalPayload: string;
   battleLineup: SquadMember[];
@@ -62,7 +65,7 @@ export interface SolarSystemCanvasProps {
   secondsRemaining: number;
   focusMemberId: string | null;
   onFocusHandled?: () => void;
-  winnerId: string | null;
+  winnerIds: string[];
   battleLineup?: SquadMember[];
   battleRounds?: BattleRound[];
   onBattleRoundChange?: (round: BattleRound | null, phase: BattlePhase) => void;

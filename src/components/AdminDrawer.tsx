@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Language, SquadMember } from '../types/giveaway';
-import { TRANSLATIONS } from '../i18n/translations';
+import { TRANSLATIONS, formatSquadCopy } from '../i18n/translations';
 import { verifyAdminPin } from '../lib/timeSync';
 
 export interface AdminDrawerProps {
@@ -39,6 +39,7 @@ export function AdminDrawer({
 }: AdminDrawerProps) {
   const t = TRANSLATIONS[lang];
   const base = import.meta.env.BASE_URL || '/';
+  const fmt = (tpl: string) => formatSquadCopy(tpl, lang, members.length, 4);
 
   const [unlocked, setUnlocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
@@ -142,7 +143,7 @@ export function AdminDrawer({
               <h3 className="mt-4 font-display text-[17px] font-bold text-[#F2F8FF]">
                 {t.admin.pinTitle}
               </h3>
-              <p className="mt-1 text-[12px] text-[#94A3B8]">{t.admin.pinDesc}</p>
+              <p className="mt-1 text-[12px] text-[#94A3B8]">{fmt(t.admin.pinDesc)}</p>
 
               <input
                 type="password"
@@ -182,7 +183,7 @@ export function AdminDrawer({
                     {t.admin.simHeading}
                   </h3>
                 </div>
-                <p className="mt-1 text-[12px] text-[#94A3B8]">{t.admin.simDesc}</p>
+                <p className="mt-1 text-[12px] text-[#94A3B8]">{fmt(t.admin.simDesc)}</p>
 
                 {isSimulationMode && (
                   <p className="mt-2 rounded-lg border border-[#FF1A35]/45 bg-[#FF1A35]/14 px-2.5 py-1.5 text-[11px] font-semibold text-[#FF8A98]">
@@ -231,7 +232,7 @@ export function AdminDrawer({
                 </div>
               </section>
 
-              {/* 2. LOCKED 25-MEMBER ROSTER INSPECTOR */}
+              {/* 2. LOCKED SQUAD ROSTER INSPECTOR */}
               <section className="rounded-2xl border border-white/12 bg-[#0A101E] p-4">
                 <div className="flex items-center gap-2 text-[#22ECFF]">
                   <Users className="h-4 w-4 shrink-0" aria-hidden="true" />

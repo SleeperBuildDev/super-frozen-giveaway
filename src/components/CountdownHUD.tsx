@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { Flame, Radio, RotateCcw, ShieldAlert, Snowflake } from 'lucide-react';
 import type { CountdownStage, Language } from '../types/giveaway';
-import { TRANSLATIONS } from '../i18n/translations';
+import { TRANSLATIONS, formatSquadCopy } from '../i18n/translations';
 
 export interface CountdownHUDProps {
   lang: Language;
   stage: CountdownStage;
   secondsRemaining: number;
   targetDrawAtMs: number;
+  squadCount: number;
   isSimulationMode: boolean;
   onExitSimulation?: () => void;
   reducedMotion: boolean;
@@ -35,6 +36,7 @@ export function CountdownHUD({
   stage,
   secondsRemaining,
   targetDrawAtMs,
+  squadCount,
   isSimulationMode,
   onExitSimulation,
   reducedMotion,
@@ -316,7 +318,7 @@ export function CountdownHUD({
           {/* Subtle Locked Roster & Prize Choice Strip */}
           {stage !== 'final10' && (
             <p className="mt-1 hidden sm:block text-center text-[10px] font-semibold tracking-[0.09em] uppercase text-[#94A3B8]">
-              {t.countdown.lockedStrip}
+              {formatSquadCopy(t.countdown.lockedStrip, lang, squadCount)}
             </p>
           )}
         </div>

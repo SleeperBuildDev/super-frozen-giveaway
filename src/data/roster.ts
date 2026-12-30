@@ -206,15 +206,6 @@ const RAW_ROSTER: RawMemberDef[] = [
     tier: 'member',
   },
   {
-    slug: 'asui',
-    peerId: '8979015975',
-    displayName: 'Asui',
-    shortLabel: 'Asui',
-    username: null,
-    role: null,
-    tier: 'member',
-  },
-  {
     slug: 'kenzou',
     peerId: '8255965035',
     displayName: '𝙆𝙚𝙣𝙯𝙤𝙪',
@@ -223,28 +214,10 @@ const RAW_ROSTER: RawMemberDef[] = [
     role: null,
     tier: 'member',
   },
-  {
-    slug: 'mya_phoo_may',
-    peerId: '9024393752',
-    displayName: 'Mya Phoo May',
-    shortLabel: 'Mya Phoo May',
-    username: '@Myaphoomay',
-    role: null,
-    tier: 'member',
-  },
-  {
-    slug: 'karzeetee',
-    peerId: '8886402388',
-    displayName: 'Karzeetee',
-    shortLabel: 'Karzeetee',
-    username: '@Karzeetee18',
-    role: null,
-    tier: 'member',
-  },
 ];
 
 /**
- * All 25 pre-loaded Super FROZEN TEAM operatives (host excluded).
+ * All 22 pre-loaded Super FROZEN TEAM operatives (host and 3 excluded accounts omitted).
  */
 export const SQUAD_ROSTER: SquadMember[] = RAW_ROSTER.map((m) => {
   const handleClean = m.username ? m.username.replace(/^@/, '') : null;

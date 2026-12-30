@@ -212,11 +212,15 @@ export class SquadPlanets3D {
   private readonly nodes = new Map<string, SquadBallNode>();
   private orderedNodes: SquadBallNode[] = [];
 
-  // Winner Radiant Cryo-Crimson Coronation Ring & Beacon
-  private readonly winnerMarkerGroup = new THREE.Group();
-  private readonly winnerRingCyan: THREE.Mesh;
-  private readonly winnerRingCrimson: THREE.Mesh;
-  private readonly winnerBeacon: THREE.Sprite;
+  // 4-Winner Radiant Cryo-Crimson Coronation Rings & Beacons (supports 1..4 simultaneous champions!)
+  private readonly winnerRingGeoCyan: THREE.TorusGeometry;
+  private readonly winnerRingGeoCrimson: THREE.TorusGeometry;
+  private readonly winnerMarkers: Array<{
+    group: THREE.Group;
+    ringCyan: THREE.Mesh;
+    ringCrimson: THREE.Mesh;
+    beacon: THREE.Sprite;
+  }> = [];
 
   // Crimson/Cyan Tactical Lock-On Reticle (focusMemberId)
   private readonly reticleMesh: THREE.Mesh;
@@ -225,7 +229,9 @@ export class SquadPlanets3D {
   private reticleRemaining = 0;
 
   // Synchronized giveaway state
-  private winnerId: string | null = null;
+  private winnerIds: string[] = [];
+  private readonly winnerIdSet = new Set<string>();
+  private readonly winnerOrderMap = new Map<string, number>();
   private hoveredId: string | null = null;
   private stage: CountdownStage = 'calm';
 
@@ -363,47 +369,55 @@ export class SquadPlanets3D {
       1.42
     );
 
-    // 3. Winner Coronation Radiant Dual Cyan + Crimson Ring & Star Beacon
-    const winRingGeoA = new THREE.TorusGeometry(0.86, 0.036, 12, 56);
-    const winRingGeoB = new THREE.TorusGeometry(1.16, 0.022, 12, 56);
-    const winMatCyan = new THREE.MeshBasicMaterial({
-      color: CRYO_PALETTE.cryoCyan,
-      transparent: true,
-      opacity: 0.98,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const winMatCrimson = new THREE.MeshBasicMaterial({
-      color: CRYO_PALETTE.breachCrimson,
-      transparent: true,
-      opacity: 0.88,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.winnerRingCyan = new THREE.Mesh(winRingGeoA, winMatCyan);
-    this.winnerRingCrimson = new THREE.Mesh(winRingGeoB, winMatCrimson);
-    this.winnerRingCyan.rotation.x = Math.PI * 0.32;
-    this.winnerRingCrimson.rotation.set(-Math.PI * 0.42, 0.55, 0.22);
+    // 3. 4-Winner Coronation Radiant Dual Cyan + Crimson Rings & Star Beacons
+    this.winnerRingGeoCyan = new THREE.TorusGeometry(0.76, 0.032, 12, 48);
+    this.winnerRingGeoCrimson = new THREE.TorusGeometry(1.02, 0.02, 12, 48);
+    for (let w = 0; w < 4; w++) {
+      const mGroup = new THREE.Group();
+      const winMatCyan = new THREE.MeshBasicMaterial({
+        color: CRYO_PALETTE.cryoCyan,
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const winMatCrimson = new THREE.MeshBasicMaterial({
+        color: CRYO_PALETTE.breachCrimson,
+        transparent: true,
+        opacity: 0.86,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const ringCyan = new THREE.Mesh(this.winnerRingGeoCyan, winMatCyan);
+      const ringCrimson = new THREE.Mesh(
+        this.winnerRingGeoCrimson,
+        winMatCrimson
+      );
+      ringCyan.rotation.set(Math.PI * 0.32, w * 0.45, 0);
+      ringCrimson.rotation.set(-Math.PI * 0.42, 0.55 + w * 0.35, 0.22);
 
-    const winBeaconMat = new THREE.SpriteMaterial({
-      map: assets.flareTexture,
-      color: 0xf2f8ff,
-      transparent: true,
-      opacity: 1.0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    this.winnerBeacon = new THREE.Sprite(winBeaconMat);
-    this.winnerBeacon.scale.set(3.4, 3.4, 1);
-    this.winnerBeacon.renderOrder = 14;
+      const winBeaconMat = new THREE.SpriteMaterial({
+        map: assets.flareTexture,
+        color: 0xf2f8ff,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const beacon = new THREE.Sprite(winBeaconMat);
+      beacon.scale.set(2.75, 2.75, 1);
+      beacon.renderOrder = 14;
 
-    this.winnerMarkerGroup.add(
-      this.winnerRingCyan,
-      this.winnerRingCrimson,
-      this.winnerBeacon
-    );
-    this.winnerMarkerGroup.visible = false;
-    this.group.add(this.winnerMarkerGroup);
+      mGroup.add(ringCyan, ringCrimson, beacon);
+      mGroup.visible = false;
+      this.group.add(mGroup);
+      this.winnerMarkers.push({
+        group: mGroup,
+        ringCyan,
+        ringCrimson,
+        beacon,
+      });
+    }
 
     // 4. Crimson/Cyan Tactical Lock-On Reticle (focusMemberId)
     const reticleGeo = new THREE.PlaneGeometry(1.95, 1.95, 1, 1);
@@ -436,9 +450,15 @@ export class SquadPlanets3D {
    */
   public syncMembers(
     members: SquadMember[],
-    winnerId: string | null
+    winnerIds: string[]
   ): void {
-    this.winnerId = winnerId;
+    this.winnerIds = winnerIds;
+    this.winnerIdSet.clear();
+    this.winnerOrderMap.clear();
+    for (let i = 0; i < winnerIds.length; i++) {
+      this.winnerIdSet.add(winnerIds[i]);
+      this.winnerOrderMap.set(winnerIds[i], i);
+    }
 
     const incomingIds = new Set<string>();
     const perTrackCounts = [0, 0, 0, 0];
@@ -591,26 +611,28 @@ export class SquadPlanets3D {
         : { duelDur: 0.14, launchDur: 0.08, aftermathDur: 0.1 };
     }
 
-    const remaining = round.remainingAfter + 1;
-    if (round.isFinal || remaining <= 2) {
-      // Slow-motion GRAND FINAL 1v1 CRYO CLASH (~2.6s!)
+    // Use roundsLeft (1 = Final Cut 5->4, 2 = 6->5, 3 = 7->6, 4 = 8->7, 5 = 9->8)
+    // so progressive slow-down works seamlessly for Top-4 (21 rounds) OR 1-winner draws!
+    const roundsLeft = Math.max(1, round.totalRounds - round.roundIndex);
+    if (round.isFinal || roundsLeft === 1) {
+      // Slow-motion FINAL CUT (5 -> 4 WINNERS!) (~2.6s)
       return { duelDur: 1.24, launchDur: 0.24, aftermathDur: 1.12 };
     }
-    if (remaining === 3) {
-      return { duelDur: 0.8, launchDur: 0.19, aftermathDur: 0.52 };
+    if (roundsLeft === 2) {
+      return { duelDur: 0.82, launchDur: 0.19, aftermathDur: 0.54 };
     }
-    if (remaining === 4) {
-      return { duelDur: 0.62, launchDur: 0.17, aftermathDur: 0.4 };
+    if (roundsLeft === 3) {
+      return { duelDur: 0.64, launchDur: 0.17, aftermathDur: 0.42 };
     }
-    if (remaining === 5) {
-      return { duelDur: 0.48, launchDur: 0.15, aftermathDur: 0.34 };
+    if (roundsLeft === 4) {
+      return { duelDur: 0.5, launchDur: 0.15, aftermathDur: 0.35 };
     }
-    if (remaining === 6) {
-      return { duelDur: 0.38, launchDur: 0.14, aftermathDur: 0.28 };
+    if (roundsLeft === 5) {
+      return { duelDur: 0.4, launchDur: 0.14, aftermathDur: 0.28 };
     }
 
     const earlyCount = Math.max(1, round.totalRounds - 5);
-    const perEarly = THREE.MathUtils.clamp(8.4 / earlyCount, 0.16, 0.52);
+    const perEarly = THREE.MathUtils.clamp(8.0 / earlyCount, 0.18, 0.52);
     return {
       duelDur: perEarly * 0.47,
       launchDur: perEarly * 0.24,
@@ -634,22 +656,14 @@ export class SquadPlanets3D {
   }
 
   private resolveAvatarVariant(member: SquadMember): AvatarVariant {
-    if (
-      this.stage === 'crowned' &&
-      this.winnerId &&
-      member.id === this.winnerId
-    ) {
+    if (this.stage === 'crowned' && this.winnerIdSet.has(member.id)) {
       return 'winner';
     }
     return 'normal';
   }
 
   private resolveLabelVariant(member: SquadMember): LabelVariant {
-    if (
-      this.stage === 'crowned' &&
-      this.winnerId &&
-      member.id === this.winnerId
-    ) {
+    if (this.stage === 'crowned' && this.winnerIdSet.has(member.id)) {
       return 'winner';
     }
     if (this.isActiveDuelist(member.id)) {
@@ -955,6 +969,54 @@ export class SquadPlanets3D {
   }
 
   /**
+   * Compute radiant Champion Quad / Diamond formation position for each surviving winner (1..4)
+   * hovering heroically in front of the Super FROZEN core on 390x844 mobile & 1440x900 desktop.
+   */
+  private computeWinnerQuadPos(
+    winnerIndex: number,
+    winnerCount: number,
+    out: THREE.Vector3
+  ): void {
+    const perchDist = this.isPortrait ? 3.45 : 3.85;
+    const floatBob = Math.sin(this.simTime * 1.9 + winnerIndex * 1.45) * 0.1;
+
+    let ox = 0;
+    let oy = -1.35;
+
+    if (winnerCount === 1) {
+      ox = 0;
+      oy = -1.4;
+    } else if (winnerCount === 2) {
+      const dx = this.isPortrait ? 1.65 : 3.1;
+      ox = winnerIndex === 0 ? -dx : dx;
+      oy = -1.25;
+    } else if (winnerCount === 3) {
+      const dx = this.isPortrait ? 1.65 : 3.2;
+      if (winnerIndex === 0) {
+        ox = 0;
+        oy = this.isPortrait ? 1.2 : 1.3;
+      } else {
+        ox = winnerIndex === 1 ? -dx : dx;
+        oy = -1.65;
+      }
+    } else {
+      // 4-Winner Radiant 2x2 Champion Quad (Portrait) / Heroic Wide Quad-Diamond (Desktop)
+      const slot = winnerIndex % 4;
+      const isTop = slot < 2;
+      const isRight = slot % 2 === 1;
+      const dx = this.isPortrait ? 1.62 : isTop ? 3.55 : 2.55;
+      ox = isRight ? dx : -dx;
+      oy = isTop ? 1.22 : -1.72;
+    }
+
+    out
+      .copy(this.tmpCamDir)
+      .multiplyScalar(-perchDist)
+      .addScaledVector(this.tmpCamRight, ox)
+      .addScaledVector(this.tmpCamUp, oy + floatBob);
+  }
+
+  /**
    * 2 clean curved rows overhead for the 25 real-avatar teammates during Cryo-Clash Gauntlet.
    * Zero edge clipping on 390x844 mobile portrait!
    */
@@ -1202,8 +1264,12 @@ export class SquadPlanets3D {
     const totalCount = this.orderedNodes.length;
     const needLod = !isBattle && totalCount > maxLabels;
 
-    let winnerNodeFound: SquadBallNode | null = null;
+    const winnerNodesFound: SquadBallNode[] = [];
     let reticleNodeFound: SquadBallNode | null = null;
+    const isFinalAftermathOrDone =
+      isBattle &&
+      ((this.battleStage === 'aftermath' && Boolean(activeRound?.isFinal)) ||
+        this.battleStage === 'done');
 
     // Step A: Update positions, scales, real-avatar medallions, halos & trails
     for (let i = 0; i < totalCount; i++) {
@@ -1316,21 +1382,55 @@ export class SquadPlanets3D {
               this.battlePhaseElapsed /
                 Math.max(0.05, this.battleTiming.aftermathDur)
             );
-            // Survivor rebounds cleanly to its OWN winning side (Left OR Right!)
-            const targetAfter = activeRound?.isFinal
-              ? this.tmpImpactPos
-              : activeRound?.survivingSide === 'right'
-                ? this.tmpRightPad
-                : this.tmpLeftPad;
-            node.battlePos.lerp(targetAfter, 1 - Math.exp(-7.5 * dt));
+            // On Final Cut (5 -> 4), sweep straight toward this champion's Quad slot;
+            // otherwise rebound cleanly to its OWN winning side (Left OR Right!)
+            if (activeRound?.isFinal && this.winnerIdSet.has(node.id)) {
+              const wIdx = this.winnerOrderMap.get(node.id) ?? 0;
+              this.computeWinnerQuadPos(
+                wIdx,
+                Math.max(1, this.winnerIds.length),
+                this.tmpTargetPos
+              );
+              node.battlePos.lerp(this.tmpTargetPos, 1 - Math.exp(-5.2 * dt));
+              targetScaleMul = this.isPortrait ? 2.15 : 2.1;
+            } else {
+              const targetAfter =
+                activeRound?.survivingSide === 'right'
+                  ? this.tmpRightPad
+                  : this.tmpLeftPad;
+              node.battlePos.lerp(targetAfter, 1 - Math.exp(-7.5 * dt));
+            }
             this.tmpOrbitPos.copy(node.battlePos);
-            targetScaleMul *= 1.0 + Math.sin(p * Math.PI) * 0.24;
+            targetScaleMul *= 1.0 + Math.sin(p * Math.PI) * 0.22;
             duelistHaloBoost *= 1.7;
           } else if (this.battleStage === 'done') {
-            node.battlePos.lerp(this.tmpImpactPos, 1 - Math.exp(-6.0 * dt));
+            if (this.winnerIdSet.has(node.id)) {
+              const wIdx = this.winnerOrderMap.get(node.id) ?? 0;
+              this.computeWinnerQuadPos(
+                wIdx,
+                Math.max(1, this.winnerIds.length),
+                this.tmpTargetPos
+              );
+              node.battlePos.lerp(this.tmpTargetPos, 1 - Math.exp(-6.0 * dt));
+              targetScaleMul = this.isPortrait ? 2.15 : 2.1;
+            } else {
+              node.battlePos.lerp(this.tmpImpactPos, 1 - Math.exp(-6.0 * dt));
+              targetScaleMul *= 1.2;
+            }
             this.tmpOrbitPos.copy(node.battlePos);
-            targetScaleMul *= 1.25;
           }
+        } else if (isFinalAftermathOrDone && this.winnerIdSet.has(node.id)) {
+          // The other 3 gallery survivors sweep down smoothly into the 2x2 Champion Quad alongside the 4th survivor!
+          const wIdx = this.winnerOrderMap.get(node.id) ?? 0;
+          this.computeWinnerQuadPos(
+            wIdx,
+            Math.max(1, this.winnerIds.length),
+            this.tmpTargetPos
+          );
+          node.battlePos.lerp(this.tmpTargetPos, 1 - Math.exp(-4.8 * dt));
+          this.tmpOrbitPos.copy(node.battlePos);
+          targetScaleMul = this.isPortrait ? 2.15 : 2.1;
+          duelistHaloBoost = 1.65;
         } else {
           // Waiting teammate in overhead Battle Gallery Arc
           const slot = queueSlotMap.get(node.id) ?? 0;
@@ -1349,20 +1449,17 @@ export class SquadPlanets3D {
         }
       }
 
-      // Crowned Coronation Formation
+      // Crowned Coronation Formation (Radiant 2x2 / Diamond 4-Winner Champion Quad!)
       if (this.crownedBlend > 0.002 && !isBattle) {
-        const isWinner = this.winnerId !== null && node.id === this.winnerId;
+        const isWinner = this.winnerIdSet.has(node.id);
 
         if (isWinner) {
-          const perchDist = this.isPortrait ? 3.85 : 4.15;
-          const perchDrop = this.isPortrait ? -1.4 : -1.42;
-          this.tmpCrownedPos
-            .copy(this.tmpCamDir)
-            .multiplyScalar(-perchDist)
-            .addScaledVector(
-              this.tmpCamUp,
-              perchDrop + Math.sin(this.simTime * 1.9) * 0.1
-            );
+          const wIdx = this.winnerOrderMap.get(node.id) ?? 0;
+          this.computeWinnerQuadPos(
+            wIdx,
+            Math.max(1, this.winnerIds.length),
+            this.tmpCrownedPos
+          );
           if (node.battlePosInitialized) {
             node.battlePos.lerp(this.tmpCrownedPos, 1 - Math.exp(-5.0 * dt));
             this.tmpOrbitPos.copy(node.battlePos);
@@ -1370,12 +1467,13 @@ export class SquadPlanets3D {
             this.tmpOrbitPos.lerp(this.tmpCrownedPos, this.crownedBlend);
           }
         } else {
-          const celAngle = node.celebrationAngle + this.simTime * 0.14;
-          const cr = node.celebrationRadius;
+          // Eliminated fighters settle softly into a distant muted celebratory frost ring
+          const celAngle = node.celebrationAngle + this.simTime * 0.12;
+          const cr = node.celebrationRadius + 0.45;
           this.tmpCrownedPos
             .set(
               Math.cos(celAngle) * cr,
-              Math.sin(celAngle * 2.0) * 0.45,
+              Math.sin(celAngle * 2.0) * 0.55,
               Math.sin(celAngle) * cr
             )
             .applyQuaternion(CRYO_TRACK_QUATS[node.trackIndex]);
@@ -1386,14 +1484,16 @@ export class SquadPlanets3D {
       node.worldPos.copy(this.tmpOrbitPos);
       node.group.position.copy(node.worldPos);
 
-      const isWinner = this.winnerId !== null && node.id === this.winnerId;
+      const isWinner = this.winnerIdSet.has(node.id);
       const isHovered = node.id === this.hoveredId;
       const isLeader =
         node.member.tier === 'owner' || node.member.tier === 'founder';
 
+      const winnerQuadScale =
+        this.winnerIds.length <= 1 ? 2.8 : this.isPortrait ? 2.18 : 2.15;
       const desiredScale =
         isWinner && isCrowned
-          ? 2.8
+          ? winnerQuadScale
           : isBattle
             ? targetScaleMul
             : isHovered
@@ -1412,7 +1512,7 @@ export class SquadPlanets3D {
 
       const haloMul =
         isWinner && isCrowned
-          ? 6.2
+          ? 5.6
           : isDuelLeft || isDuelRight
             ? 4.6 * duelistHaloBoost
             : isHovered
@@ -1514,10 +1614,10 @@ export class SquadPlanets3D {
 
       const photoMat = node.photoSprite.material as THREE.SpriteMaterial;
       const targetPhotoOpacity =
-        isCrowned && !isWinner ? 0.5 : inFrontOfCore ? 1.0 : 0.66;
+        isCrowned && !isWinner ? 0.36 : inFrontOfCore ? 1.0 : 0.66;
       photoMat.opacity = damp(photoMat.opacity, targetPhotoOpacity, 8.0, dt);
 
-      if (isWinner) winnerNodeFound = node;
+      if (isWinner) winnerNodesFound.push(node);
       if (this.reticleTargetId && node.id === this.reticleTargetId) {
         reticleNodeFound = node;
       }
@@ -1529,15 +1629,21 @@ export class SquadPlanets3D {
       allowedSet = new Set<string>();
       if (leftId) allowedSet.add(leftId);
       if (rightId) allowedSet.add(rightId);
-      if (this.battleStage === 'align') {
+      if (isFinalAftermathOrDone) {
+        for (const wid of this.winnerIds) allowedSet.add(wid);
+      } else if (this.battleStage === 'align') {
         const alignCap = this.isPortrait ? 6 : 10;
         for (let k = 0; k < Math.min(alignCap, this.battleLineup.length); k++) {
           allowedSet.add(this.battleLineup[k].id);
         }
       }
+    } else if (isCrowned && this.winnerIds.length > 0) {
+      // Spotlight all 4 surviving champions' pills cleanly on Coronation!
+      allowedSet = new Set<string>(this.winnerIds);
+      if (this.hoveredId) allowedSet.add(this.hoveredId);
     } else if (needLod) {
       allowedSet = new Set<string>();
-      if (this.winnerId) allowedSet.add(this.winnerId);
+      for (const wid of this.winnerIds) allowedSet.add(wid);
       if (this.hoveredId) allowedSet.add(this.hoveredId);
       if (this.reticleTargetId) allowedSet.add(this.reticleTargetId);
 
@@ -1550,7 +1656,7 @@ export class SquadPlanets3D {
       }
     }
 
-    // Step C: Apply Z-depth fade, final10 clarity & unclipped 390px duelist pill bounds
+    // Step C: Apply Z-depth fade, final10 clarity & unclipped 390px duelist/quad pill bounds
     const isFinal10 = this.stage === 'final10';
 
     for (let i = 0; i < totalCount; i++) {
@@ -1562,7 +1668,7 @@ export class SquadPlanets3D {
 
       const isDuelist =
         isBattle && (node.id === leftId || node.id === rightId);
-      const isCrownHero = node.id === this.winnerId && isCrowned;
+      const isCrownHero = this.winnerIdSet.has(node.id) && isCrowned;
       const isSpecial =
         isDuelist ||
         isCrownHero ||
@@ -1584,9 +1690,8 @@ export class SquadPlanets3D {
 
       let targetOpacity = 1.0;
       if (isFinal10) {
-        // Keep monumental 10..1 digits razor clear while photo balls whirl around them!
         targetOpacity = isSpecial ? 0.24 : 0.14;
-      } else if (!isBattle && relZ < -0.25) {
+      } else if (!isBattle && !isCrownHero && relZ < -0.25) {
         const behindFactor = THREE.MathUtils.clamp(-relZ / 5.5, 0, 1);
         const silhouetteMask = THREE.MathUtils.clamp(
           1 - (xyFromCore - 1.55) / 1.9,
@@ -1601,7 +1706,7 @@ export class SquadPlanets3D {
       }
 
       if (isCrowned && !isCrownHero) {
-        targetOpacity *= 0.42;
+        targetOpacity *= 0.34;
       }
       if (isSpecial && !isFinal10) {
         targetOpacity = Math.max(targetOpacity, 0.96);
@@ -1610,11 +1715,14 @@ export class SquadPlanets3D {
       const lMat = node.labelSprite.material as THREE.SpriteMaterial;
       lMat.opacity = damp(lMat.opacity, targetOpacity, 10.0, dt);
 
-      const depthBoost = isBattle
-        ? 1.0
-        : THREE.MathUtils.clamp(1.0 + relZ * 0.032, 0.78, 1.16);
+      const depthBoost =
+        isBattle || isCrownHero
+          ? 1.0
+          : THREE.MathUtils.clamp(1.0 + relZ * 0.032, 0.78, 1.16);
       const pillBoost = isCrownHero
-        ? 1.46
+        ? this.isPortrait
+          ? 0.94
+          : 1.24
         : isDuelist
           ? this.isPortrait
             ? 0.92
@@ -1625,17 +1733,17 @@ export class SquadPlanets3D {
 
       let pillH = basePillH * depthBoost * pillBoost;
       let pillW = pillH * node.labelAspect;
-      // Guarantee 100% unclipped duelist name pills on 390x844 mobile portrait even at isFinal zoom!
-      if (isDuelist && this.isPortrait && pillW > 2.8) {
-        const clampRatio = 2.8 / pillW;
-        pillW = 2.8;
+      // Guarantee 100% unclipped duelist & 2x2 Champion Quad pills on 390x844 mobile portrait!
+      if ((isDuelist || isCrownHero) && this.isPortrait && pillW > 2.7) {
+        const clampRatio = 2.7 / pillW;
+        pillW = 2.7;
         pillH *= clampRatio;
       }
       node.labelSprite.scale.set(pillW, pillH, 1);
 
       const orbR = node.orbMesh.scale.y;
-      if (isDuelist) {
-        node.labelSprite.position.y = -(orbR * 1.18 + pillH * 0.62 + 0.14);
+      if (isDuelist || isCrownHero) {
+        node.labelSprite.position.y = -(orbR * 1.16 + pillH * 0.62 + 0.14);
       } else {
         node.labelSprite.position.y = -(orbR * 1.14 + pillH * 0.56 + 0.12);
       }
@@ -1650,17 +1758,27 @@ export class SquadPlanets3D {
               : 7;
     }
 
-    // Step D: Winner Coronation Radiant Cyan + Crimson Dual Ring & Star Beacon
-    if (winnerNodeFound && this.crownedBlend > 0.05 && !isBattle) {
-      this.winnerMarkerGroup.visible = true;
-      this.winnerMarkerGroup.position.copy(winnerNodeFound.worldPos);
-      this.winnerMarkerGroup.scale.setScalar(0.55 + this.crownedBlend * 0.68);
-      this.winnerRingCyan.rotation.z += dt * 1.35 * motionScale;
-      this.winnerRingCrimson.rotation.y -= dt * 1.05 * motionScale;
-      const winPulse = 1.0 + Math.sin(this.simTime * 3.4) * 0.14;
-      this.winnerBeacon.scale.setScalar(3.3 * winPulse);
-    } else {
-      this.winnerMarkerGroup.visible = false;
+    // Step D: Attach 4 Radiant Cyan + Crimson Coronation Halos & Beacons to ALL 4 Surviving Champions!
+    const showCoronationHalos =
+      (this.crownedBlend > 0.05 && !isBattle) || isFinalAftermathOrDone;
+    const haloScaleBase = isBattle
+      ? 0.92
+      : 0.55 + this.crownedBlend * 0.55;
+
+    for (let w = 0; w < this.winnerMarkers.length; w++) {
+      const marker = this.winnerMarkers[w];
+      const wNode = showCoronationHalos ? winnerNodesFound[w] : undefined;
+      if (wNode && wNode.group.visible) {
+        marker.group.visible = true;
+        marker.group.position.copy(wNode.worldPos);
+        marker.group.scale.setScalar(haloScaleBase);
+        marker.ringCyan.rotation.z += dt * (1.28 + w * 0.1) * motionScale;
+        marker.ringCrimson.rotation.y -= dt * (1.02 + w * 0.08) * motionScale;
+        const winPulse = 1.0 + Math.sin(this.simTime * 3.4 + w * 1.2) * 0.14;
+        marker.beacon.scale.setScalar(2.75 * winPulse);
+      } else {
+        marker.group.visible = false;
+      }
     }
 
     // Step E: Crimson/Cyan Tactical Lock-On Reticle (focusMemberId)
@@ -1708,11 +1826,13 @@ export class SquadPlanets3D {
     this.nodes.clear();
     this.orderedNodes = [];
 
-    this.winnerRingCyan.geometry.dispose();
-    (this.winnerRingCyan.material as THREE.Material).dispose();
-    this.winnerRingCrimson.geometry.dispose();
-    (this.winnerRingCrimson.material as THREE.Material).dispose();
-    (this.winnerBeacon.material as THREE.Material).dispose();
+    this.winnerRingGeoCyan.dispose();
+    this.winnerRingGeoCrimson.dispose();
+    for (const marker of this.winnerMarkers) {
+      (marker.ringCyan.material as THREE.Material).dispose();
+      (marker.ringCrimson.material as THREE.Material).dispose();
+      (marker.beacon.material as THREE.Material).dispose();
+    }
 
     this.reticleMesh.geometry.dispose();
     this.reticleMat.dispose();

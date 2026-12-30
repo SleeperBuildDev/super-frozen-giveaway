@@ -67,7 +67,7 @@ export function App() {
   const [battlePhase, setBattlePhase] = useState<BattlePhase | null>(null);
   const [currentBattleRound, setCurrentBattleRound] = useState<BattleRound | null>(null);
   const [impactTick, setImpactTick] = useState(0);
-  const [selectedPrize, setSelectedPrize] = useState<PrizeChoice>('premium_12m');
+  const [selectedPrize, setSelectedPrize] = useState<PrizeChoice>('premium_3m');
   const [winnerCardHidden, setWinnerCardHidden] = useState(false);
 
   // Interactive 3D & Modals state
@@ -402,6 +402,11 @@ export function App() {
     void startCryoClashGauntlet(effectiveDrawMs, simState.salt);
   }, [simState.active, simState.isRandomTest, simState.salt, activeTargetAtMs, startCryoClashGauntlet]);
 
+  const winnerIds = useMemo(
+    () => (drawResult ? drawResult.winners.map((w) => w.id) : []),
+    [drawResult],
+  );
+
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#04060D] text-[#F2F8FF] select-none">
       {/* LAYER 0: Full-Bleed 3D Cryo-Breach Super FROZEN Arena Canvas */}
@@ -412,7 +417,7 @@ export function App() {
           secondsRemaining={secondsRemaining}
           focusMemberId={focusMemberId}
           onFocusHandled={handleFocusHandled}
-          winnerId={drawResult?.winner.id ?? null}
+          winnerIds={winnerIds}
           battleLineup={drawResult?.battleLineup}
           battleRounds={drawResult?.battleRounds}
           onBattleRoundChange={handleBattleRoundChange}
@@ -462,6 +467,7 @@ export function App() {
             stage={stage}
             secondsRemaining={secondsRemaining}
             targetDrawAtMs={activeTargetAtMs}
+            squadCount={SQUAD_ROSTER.length}
             isSimulationMode={simState.active}
             onExitSimulation={handleResetLive}
             reducedMotion={reducedMotion}
@@ -494,10 +500,11 @@ export function App() {
         </div>
       </div>
 
-      {/* LAYER 2: 1v1 Cryo-Clash Arena HUD & Winner's Choice Coronation Card */}
+      {/* LAYER 2: 1v1 Cryo-Clash Arena HUD & Top 4 Winners Coronation Card */}
       <WinnerOverlay
         lang={lang}
         stage={stage}
+        squadCount={SQUAD_ROSTER.length}
         drawResult={drawResult}
         battlePhase={battlePhase}
         currentRound={currentBattleRound}
@@ -516,6 +523,7 @@ export function App() {
       <FairnessModal
         open={fairnessOpen}
         lang={lang}
+        squadCount={SQUAD_ROSTER.length}
         drawResult={drawResult}
         onClose={() => setFairnessOpen(false)}
       />

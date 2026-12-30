@@ -99,7 +99,7 @@ export class CryoArenaScene {
   private stage: CountdownStage = 'calm';
   private lastFinal10Second: number | null = null;
   private lastFocusMemberId: string | null = null;
-  private lastWinnerId: string | null = null;
+  private lastWinnersKey = '';
   private reducedMotion = false;
 
   private readonly tmpVec = new THREE.Vector3();
@@ -217,13 +217,14 @@ export class CryoArenaScene {
     if (this.isDisposed) return;
 
     const prevStage = this.stage;
-    const prevWinner = this.lastWinnerId;
+    const prevWinnersKey = this.lastWinnersKey;
 
     this.stage = props.stage;
     this.reducedMotion = Boolean(props.reducedMotion);
 
-    // 1. Sync 25 pre-loaded teammates & Sticky-Side Cryo-Clash bracket
-    this.squad.syncMembers(props.members, props.winnerId);
+    // 1. Sync 25 pre-loaded teammates & Sticky-Side 25->4 Cryo-Clash bracket
+    const winnerIds = props.winnerIds ?? [];
+    this.squad.syncMembers(props.members, winnerIds);
     this.squad.syncBattleState(
       props.stage,
       props.battleLineup,
@@ -251,16 +252,17 @@ export class CryoArenaScene {
       this.lastFinal10Second = null;
     }
 
-    // 4. Winner change while crowned
+    // 4. Winner quad change while crowned
+    const winnersKey = winnerIds.join(',');
     if (
       props.stage === 'crowned' &&
-      props.winnerId &&
-      props.winnerId !== prevWinner &&
+      winnersKey.length > 0 &&
+      winnersKey !== prevWinnersKey &&
       prevStage === 'crowned'
     ) {
       this.triggerCoronationCeremony(false);
     }
-    this.lastWinnerId = props.winnerId;
+    this.lastWinnersKey = winnersKey;
 
     // 5. Focus teammate camera glide + 3.5s Crimson/Cyan tactical reticle
     if (props.focusMemberId && props.focusMemberId !== this.lastFocusMemberId) {
@@ -350,7 +352,7 @@ export class CryoArenaScene {
       phi: 1.44,
       zoomMultiplier: 1.0,
       lookAtX: 0,
-      lookAtY: -0.35,
+      lookAtY: -0.18,
       lookAtZ: 0,
       duration: 1.35,
       ease: 'power3.out',
