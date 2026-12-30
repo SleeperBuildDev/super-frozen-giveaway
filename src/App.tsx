@@ -519,7 +519,7 @@ export function App() {
         reducedMotion={reducedMotion}
       />
 
-      {/* LAYER 3: Squad Info, Motto & Provably Fair SHA-256 Modal */}
+      {/* LAYER 3: Squad & Prize Info Modal */}
       <FairnessModal
         open={fairnessOpen}
         lang={lang}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ShieldCheck, Users, Volume2, VolumeX } from 'lucide-react';
+import { Snowflake, Users, Volume2, VolumeX } from 'lucide-react';
 import type { Language } from '../types/giveaway';
 import { TRANSLATIONS } from '../i18n/translations';
 
@@ -185,17 +185,17 @@ export function HeaderBar({
             </span>
           </button>
 
-          {/* Squad Info & Provably Fair Modal Trigger */}
+          {/* Squad & Prize Info Modal Trigger */}
           <button
             type="button"
             onClick={onOpenFairness}
-            aria-label={t.header.fairnessLabel}
-            title={t.header.fairnessLabel}
+            aria-label={t.header.squadInfoLabel}
+            title={t.header.squadInfoLabel}
             className="flex min-h-[44px] min-w-[38px] sm:min-w-[44px] items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-[#080C16]/85 px-1.5 sm:px-2.5 text-[#94A3B8] transition-all duration-200 hover:border-[#FF1A35]/50 hover:text-[#F2F8FF] cursor-pointer"
           >
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#22ECFF]" aria-hidden="true" />
+            <Snowflake className="h-4 w-4 shrink-0 text-[#22ECFF]" aria-hidden="true" />
             <span className="hidden lg:inline text-[12px] font-medium text-[#F2F8FF]">
-              {t.header.fairnessLabel}
+              {t.header.squadInfoLabel}
             </span>
           </button>
         </div>

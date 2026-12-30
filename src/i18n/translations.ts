@@ -13,7 +13,7 @@ export interface Translations {
     soundOn: string;
     soundOff: string;
     soundHint: string;
-    fairnessLabel: string;
+    squadInfoLabel: string;
     switchLangAria: string;
   };
   countdown: {
@@ -68,17 +68,15 @@ export interface Translations {
     prizeNftTitle: string;
     prizeNftSub: string;
     selectedTag: string;
-    copyProof: string;
-    proofCopied: string;
+    copyWinners: string;
+    winnersCopied: string;
     replayBattle: string;
     explore3d: string;
-    totalOperatives: string;
-    drawTime: string;
-    drawHash: string;
+    squadPoolLabel: string;
     simulationNotice: string;
     returnToLive: string;
   };
-  fairness: {
+  squadInfo: {
     title: string;
     subtitle: string;
     mottoLabel: string;
@@ -89,14 +87,8 @@ export interface Translations {
     factPrizeDesc: string;
     factClockTitle: string;
     factClockDesc: string;
-    formulaHeading: string;
-    formulaDesc: string;
-    liveProofHeading: string;
-    pendingDraw: string;
-    copyHash: string;
-    copied: string;
-    operativesCount: string;
-    winnersSelected: string;
+    howHeading: string;
+    howDesc: string;
     close: string;
   };
   admin: {
@@ -130,7 +122,7 @@ export function toLocaleDigits(value: number | string, lang: Language): string {
 }
 
 /**
- * Replaces `{total}`, `{clashes}`, `{winners}`, and `{odds}` placeholders dynamically
+ * Replaces `{total}`, `{clashes}`, and `{winners}` placeholders dynamically
  * from the active SQUAD_ROSTER length so zero hardcoded roster counts ever drift.
  */
 export function formatSquadCopy(
@@ -142,12 +134,10 @@ export function formatSquadCopy(
   const safeTotal = Math.max(0, total);
   const safeWinners = Math.min(winners, safeTotal);
   const clashes = Math.max(0, safeTotal - safeWinners);
-  const odds = safeTotal > 0 ? ((safeWinners / safeTotal) * 100).toFixed(1) : '0.0';
   return template
     .replace(/\{total\}/g, toLocaleDigits(safeTotal, lang))
     .replace(/\{clashes\}/g, toLocaleDigits(clashes, lang))
-    .replace(/\{winners\}/g, toLocaleDigits(safeWinners, lang))
-    .replace(/\{odds\}/g, toLocaleDigits(odds, lang));
+    .replace(/\{winners\}/g, toLocaleDigits(safeWinners, lang));
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -164,11 +154,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       soundOn: 'Audio On',
       soundOff: 'Audio Muted',
       soundHint: 'Tap for audio FX',
-      fairnessLabel: 'Squad & Fair Draw',
+      squadInfoLabel: 'Squad Info',
       switchLangAria: 'Switch language to Burmese',
     },
     countdown: {
-      liveDrawPrefix: 'CRYO DRAW',
+      liveDrawPrefix: 'MIDNIGHT GIFT',
       targetLabel: 'DEC 31 · 12:00 AM MMT',
       lockedStrip: '{total} OPERATIVES LOCKED · {winners} WINNERS · 3M PREMIUM OR NFT EACH',
       ignitionLabel: 'CRYO IGNITION · FINAL 10 MIN',
@@ -219,40 +209,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       prizeNftTitle: 'Telegram Collectible NFT',
       prizeNftSub: 'Rare On-Chain Gift',
       selectedTag: 'CHOICE',
-      copyProof: 'Copy All 4 Winners Proof',
-      proofCopied: 'All 4 Winners Copied!',
+      copyWinners: 'Copy All 4 Winners',
+      winnersCopied: 'All 4 Winners Copied!',
       replayBattle: 'Replay 1v1 Battle',
       explore3d: 'Explore 3D Arena',
-      totalOperatives: 'Squad Pool',
-      drawTime: 'Draw Time (MMT)',
-      drawHash: 'Verifiable SHA-256 Hash',
-      simulationNotice: 'Random 4-winner simulation — official Dec 31 midnight draw untouched.',
+      squadPoolLabel: 'Squad Pool',
+      simulationNotice: 'Random 4-winner simulation — official Dec 31 midnight event untouched.',
       returnToLive: 'Back to Live Countdown',
     },
-    fairness: {
-      title: 'Super FROZEN · Fair Top 4',
-      subtitle: 'Deterministic SHA-256 {total} → {winners} Cryo-Clash identical on every phone.',
+    squadInfo: {
+      title: 'Super FROZEN · Squad Info',
+      subtitle: 'Midnight Gift Arena · {total} Teammates · Top {winners} Winners',
       mottoLabel: 'OFFICIAL SQUAD MOTTO',
-      factsHeading: 'Verified Rules & Roster',
-      factRosterTitle: '{total} Locked Operatives · {winners} Winners ({odds}% Each)',
+      factsHeading: 'Squad & Prize Details',
+      factRosterTitle: '{total} Locked Teammates · Top {winners} Winners',
       factRosterDesc:
-        'All {total} eligible Super FROZEN TEAM members are pre-loaded with equal {winners}/{total} ({odds}%) odds without replacement.',
+        'All {total} Super FROZEN TEAM squad members are pre-loaded with their real Telegram profile photos for tonight’s 1v1 Cryo-Clash.',
       factPrizeTitle: 'Each Winner Chooses: 3M Premium OR NFT',
       factPrizeDesc:
-        'Each of the {winners} surviving winners chooses either 3 Months Telegram Premium or a Telegram Collectible NFT.',
-      factClockTitle: 'Server-Synced Dec 31 · 00:00:00 MMT',
+        'Each of the {winners} surviving teammates chooses either 3 Months Telegram Premium or a Telegram Collectible NFT.',
+      factClockTitle: 'Live Midnight Arena · Dec 31, 12:00 AM MMT',
       factClockDesc:
-        'Countdown syncs directly to authoritative UTC server headers (MMT UTC+6:30) so all {clashes} clashes run simultaneously.',
-      formulaHeading: 'Deterministic SHA-256 Top 4 Protocol',
-      formulaDesc:
-        'Members are sorted by Telegram Peer ID ASC, hashed via SHA-256 with the ISO draw timestamp, Fisher-Yates shuffled uniformly to select {winners} distinct winners, and staged into {clashes} sticky-side 1v1 clashes ({total} → {winners}).',
-      liveProofHeading: 'Draw Verification Hash',
-      pendingDraw:
-        'The official SHA-256 Draw Hash publishes automatically at Dec 31 · 00:00:00 MMT once the Top 4 survive.',
-      copyHash: 'Copy Hash',
-      copied: 'Copied',
-      operativesCount: 'Operatives',
-      winnersSelected: 'Winners',
+        'Synced to Myanmar Standard Time (UTC+6:30) so all {clashes} 1v1 Cryo-Clashes play live together across the squad.',
+      howHeading: 'How Midnight Works',
+      howDesc:
+        'At 12:00 AM MMT, all {total} profile-photo balls sweep into the Cryo Arena for {clashes} live 1v1 clashes until the final {winners} teammates stand crowned.',
       close: 'Close',
     },
     admin: {
@@ -290,20 +271,20 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       soundOn: 'အသံဖွင့်ထားသည်',
       soundOff: 'အသံပိတ်ထားသည်',
       soundHint: 'အသံဖွင့်ရန် နှိပ်ပါ',
-      fairnessLabel: 'အဖွဲ့နှင့် တရားမျှတမှု',
+      squadInfoLabel: 'အဖွဲ့အချက်အလက်',
       switchLangAria: 'Switch language to English',
     },
     countdown: {
-      liveDrawPrefix: 'တိုက်ရိုက်မဲဖောက်ချိန်',
+      liveDrawPrefix: 'ညသန်းခေါင် လက်ဆောင်ပွဲ',
       targetLabel: 'ဒီဇင်ဘာ ၃၁ · ည ၁၂:၀၀ MMT',
       lockedStrip: 'အဖွဲ့ဝင် {total} ဦး · အနိုင်ရသူ {winners} ဦး · 3M PREMIUM သို့မဟုတ် NFT',
       ignitionLabel: 'နောက်ဆုံး ၁၀ မိနစ် အရှိန်မြှင့်နေသည်',
       hyperdriveLabel: 'နောက်ဆုံး ၆၀ စက္ကန့် အထူးစတင်နေသည်',
-      finalSecondsLabel: 'မဲဖောက်တော့မည်',
+      finalSecondsLabel: 'ပွဲစတင်တော့မည်',
       hours: 'နာရီ',
       minutes: 'မိနစ်',
       seconds: 'စက္ကန့်',
-      previewModeBadge: 'အစမ်းမဲဖောက်ပြသမှု',
+      previewModeBadge: 'အစမ်းပြသမှု',
       exitPreview: 'ပြန်ထွက်ရန်',
     },
     dock: {
@@ -345,40 +326,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       prizeNftTitle: 'Telegram Collectible NFT',
       prizeNftSub: 'ရှားပါး On-Chain လက်ဆောင်',
       selectedTag: 'ရွေးချယ်မှု',
-      copyProof: '၄ ဦးလုံး သက်သေကူးရန်',
-      proofCopied: '၄ ဦးလုံး ကူးယူပြီး!',
+      copyWinners: 'ကံထူးရှင် ၄ ဦးလုံး ကူးယူရန်',
+      winnersCopied: '၄ ဦးလုံး ကူးယူပြီး!',
       replayBattle: '1v1 တိုက်ပွဲ ပြန်ကြည့်ရန်',
       explore3d: '3D မြင်ကွင်းကြည့်ရန်',
-      totalOperatives: 'အဖွဲ့ဝင်စုစုပေါင်း',
-      drawTime: 'မဲဖောက်ချိန် (MMT)',
-      drawHash: 'SHA-256 စစ်ဆေးနိုင်သော ကုဒ်',
-      simulationNotice: 'အစမ်းကြည့်ရှုမှုသာ — ဒီဇင်ဘာ ၃၁ တကယ့်မဲဖောက်မှုကို မထိခိုက်ပါ။',
+      squadPoolLabel: 'အဖွဲ့ဝင်',
+      simulationNotice: 'အစမ်းကြည့်ရှုမှုသာ — ဒီဇင်ဘာ ၃၁ တကယ့်ညသန်းခေါင်ပွဲကို မထိခိုက်ပါ။',
       returnToLive: 'တိုက်ရိုက်အချိန်သို့ ပြန်သွားရန်',
     },
-    fairness: {
-      title: 'Super FROZEN · တရားမျှတသော Top 4',
-      subtitle: 'ဖုန်းတိုင်းတွင် တူညီစွာ တွက်ချက်ပြသသော SHA-256 {total} → {winners} တိုက်ပွဲစနစ်။',
+    squadInfo: {
+      title: 'Super FROZEN · အဖွဲ့အချက်အလက်',
+      subtitle: 'ညသန်းခေါင် လက်ဆောင်ပွဲ · အဖွဲ့ဝင် {total} ဦး · ကံထူးရှင် {winners} ဦး',
       mottoLabel: 'တရားဝင် အဖွဲ့ဆောင်ပုဒ်',
-      factsHeading: 'စည်းမျဉ်းနှင့် အဖွဲ့ဝင်စာရင်း',
-      factRosterTitle: 'အဖွဲ့ဝင် {total} ဦး · ကံထူးရှင် {winners} ဦး (တစ်ဦးလျှင် {odds}%)',
+      factsHeading: 'ပွဲစဉ်နှင့် ဆုလက်ဆောင် အချက်အလက်',
+      factRosterTitle: 'အဖွဲ့ဝင် {total} ဦး · ကံထူးရှင် {winners} ဦး',
       factRosterDesc:
-        'Super FROZEN TEAM ပါဝင်ခွင့်ရှိသူ {total} ဦးလုံးကို တူညီသော {winners}/{total} ({odds}%) အခွင့်အရေးဖြင့် ကြိုတင်ထည့်သွင်းထားပါသည်။',
+        'Super FROZEN TEAM အဖွဲ့ဝင် {total} ဦးလုံးကို ပရိုဖိုင်ပုံအစစ်များဖြင့် ညသန်းခေါင် 1v1 ရေခဲတိုက်ပွဲအတွက် ကြိုတင်ထည့်သွင်းထားပါသည်။',
       factPrizeTitle: 'တစ်ဦးချင်း စိတ်ကြိုက် · 3M Premium သို့မဟုတ် NFT',
       factPrizeDesc:
         'နောက်ဆုံးကျန်ရှိသော ကံထူးရှင် {winners} ဦးလုံးသည် ၃ လစာ Telegram Premium သို့မဟုတ် Telegram Collectible NFT ကို စိတ်ကြိုက်ရွေးချယ်နိုင်ပါသည်။',
-      factClockTitle: 'ဆာဗာအချိန် ဒီဇင်ဘာ ၃၁ · ၀၀:၀၀:၀၀ MMT',
+      factClockTitle: 'ညသန်းခေါင် တိုက်ရိုက်ပွဲ · ဒီဇင်ဘာ ၃၁၊ ည ၁၂:၀၀ MMT',
       factClockDesc:
-        'ဆာဗာစံတော်ချိန်နှင့် ချိတ်ဆက်ထား၍ အဖွဲ့ဝင်အားလုံး၏ ဖုန်းတွင် တစ်ပြိုင်နက်တည်း ပွဲစဉ် {clashes} ပွဲ ယှဉ်ပြိုင်ပြသပါမည်။',
-      formulaHeading: 'SHA-256 Top 4 တွက်ချက်ပုံ',
-      formulaDesc:
-        'အဖွဲ့ဝင် {total} ဦးကို Telegram Peer ID အစဉ်လိုက်စီပြီး မဲဖောက်ချိန်နှင့်ပေါင်းကာ SHA-256 ဖြင့် တရားမျှတသော ကံထူးရှင် {winners} ဦးနှင့် 1v1 ပွဲစဉ် {clashes} ပွဲကို တွက်ချက်ပါသည်။',
-      liveProofHeading: 'မဲဖောက်မှု သက်သေကုဒ်',
-      pendingDraw:
-        'ဒီဇင်ဘာ ၃၁ ည ၁၂:၀၀ MMT ထိပ်ဆုံး ၄ ဦး ထွက်ပေါ်သည်နှင့် စစ်ဆေးနိုင်သော SHA-256 ကုဒ်ကို ဤနေရာတွင် အလိုအလျောက် ဖော်ပြပါမည်။',
-      copyHash: 'ကုဒ်ကူးယူရန်',
-      copied: 'ကူးယူပြီး',
-      operativesCount: 'အဖွဲ့ဝင်',
-      winnersSelected: 'ကံထူးရှင်',
+        'မြန်မာစံတော်ချိန် (UTC+6:30) နှင့် ချိတ်ဆက်ထား၍ ပွဲစဉ် {clashes} ပွဲလုံးကို အဖွဲ့ဝင်အားလုံး အတူတကွ ကြည့်ရှုနိုင်ပါမည်။',
+      howHeading: 'ညသန်းခေါင်ပွဲစဉ် ပုံစံ',
+      howDesc:
+        'ည ၁၂:၀၀ MMT တွင် ပရိုဖိုင်ဘောလုံး {total} လုံး စီတန်းပြီး ထိပ်ဆုံး {winners} ဦး ကျန်ရှိသည်အထိ 1v1 ပွဲစဉ် {clashes} ပွဲ ယှဉ်ပြိုင်ကြပါမည်။',
       close: 'ပိတ်ရန်',
     },
     admin: {
@@ -392,7 +364,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       lockBtn: 'ပိတ်မည်',
       simHeading: 'Top 4 Cryo-Clash အစမ်းကြည့်ရန်',
       simDesc:
-        'တကယ့်ညသန်းခေါင်ရလဒ်ကို မထိခိုက်ဘဲ ၁၅ စက္ကန့် → ၁၀..၁ → ပွဲစဉ် {clashes} ပွဲ ({total} → {winners} ဦး) → ကံထူးရှင် {winners} ဦးကြေညာမှုကို အစမ်းကြည့်နိုင်သည်။',
+        'တကယ့်ညသန်းခေါင်ပွဲကို မထိခိုက်ဘဲ ၁၅ စက္ကန့် → ၁၀..၁ → ပွဲစဉ် {clashes} ပွဲ ({total} → {winners} ဦး) → ကံထူးရှင် {winners} ဦးကြေညာမှုကို အစမ်းကြည့်နိုင်သည်။',
       simRunRandom: '၁၅ စက္ကန့် အစမ်း (ကျပန်း ကံထူးရှင် ၄ ဦး)',
       simRunOfficial: 'တရားဝင် ညသန်းခေါင်ပွဲ အစမ်း (၄ ဦး)',
       simResetLive: 'ဒီဇင်ဘာ ၃၁ တိုက်ရိုက်အချိန်သို့ ပြန်သွားမည်',

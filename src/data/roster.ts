@@ -120,7 +120,7 @@ const RAW_ROSTER: RawMemberDef[] = [
     peerId: '6984230569',
     displayName: 'Jue ကလုန်း',
     shortLabel: 'Jue ကလုန်း',
-    username: '@moblue290',
+    username: '@Jue211',
     role: 'admin',
     tier: 'admin',
   },

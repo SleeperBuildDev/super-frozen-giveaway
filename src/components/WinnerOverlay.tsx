@@ -10,7 +10,6 @@ import {
   Gem,
   Lock,
   RotateCcw,
-  ShieldCheck,
   Swords,
   Users,
   Zap,
@@ -80,8 +79,7 @@ export function WinnerOverlay({
 }: WinnerOverlayProps) {
   const t = TRANSLATIONS[lang];
   const base = import.meta.env.BASE_URL || '/';
-  const [copiedProof, setCopiedProof] = useState(false);
-  const [copiedHash, setCopiedHash] = useState(false);
+  const [copiedWinners, setCopiedWinners] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const vsBarRef = useRef<HTMLDivElement | null>(null);
   const elimFlashRef = useRef<HTMLDivElement | null>(null);
@@ -403,23 +401,18 @@ export function WinnerOverlay({
       ? drawResult.winners
       : [drawResult.winner];
 
-  const copyText = async (text: string, which: 'proof' | 'hash') => {
+  const copyAllWinners = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      if (which === 'proof') {
-        setCopiedProof(true);
-        window.setTimeout(() => setCopiedProof(false), 2400);
-      } else {
-        setCopiedHash(true);
-        window.setTimeout(() => setCopiedHash(false), 2200);
-      }
+      setCopiedWinners(true);
+      window.setTimeout(() => setCopiedWinners(false), 2400);
     } catch {
       // ignore clipboard restrictions
     }
   };
 
-  const proofSummaryText = [
-    `${SQUAD_BRAND_NAME} — Official Midnight Giveaway (Top ${winners.length} Winners)`,
+  const winnersSummaryText = [
+    `${SQUAD_BRAND_NAME} — Official Midnight Gift (Top ${winners.length} Winners)`,
     `Prize: Each winner chooses 3 Months Telegram Premium OR Telegram Collectible NFT`,
     '',
     ...winners.map((w, idx) => {
@@ -430,9 +423,7 @@ export function WinnerOverlay({
       return `#${idx + 1} ${w.displayName}${roleStr} — ${contact}`;
     }),
     '',
-    `Squad Pool: ${drawResult.totalMembers} Locked Operatives`,
-    `Draw Timestamp (MMT): ${formatMmtDrawStamp(drawResult.drawnAtMs)} MMT`,
-    `SHA-256 Draw Hash: ${drawResult.drawHash}`,
+    `Midnight Event: ${formatMmtDrawStamp(drawResult.drawnAtMs)} MMT · ${drawResult.totalMembers} Squad Members`,
   ].join('\n');
 
   return (
@@ -641,51 +632,31 @@ export function WinnerOverlay({
           </div>
         </div>
 
-        {/* Compact SHA-256 Verification Hash + Metadata Strip */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#22ECFF]/22 bg-[#0B1120]/90 px-3 py-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9.5px] font-semibold uppercase text-[#94A3B8]">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-[#22ECFF]" aria-hidden="true" />
-                <span>{t.winner.drawHash}</span>
-              </span>
-              <span aria-hidden="true" className="text-white/25">
-                ·
-              </span>
-              <span className="font-mono-keep text-[#CBD5E1]">
-                {formatMmtDrawStamp(drawResult.drawnAtMs)} MMT
-              </span>
-            </div>
-            <p className="font-mono-keep mt-0.5 truncate text-[12px] font-semibold text-[#22ECFF]">
-              {drawResult.drawHash.slice(0, 16)}…
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => copyText(drawResult.drawHash, 'hash')}
-            className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2.5 text-[11px] font-semibold text-[#F2F8FF] hover:border-[#22ECFF]/50 hover:text-[#22ECFF] cursor-pointer"
-          >
-            {copiedHash ? (
-              <Check className="h-3.5 w-3.5 text-[#22ECFF]" aria-hidden="true" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>{copiedHash ? t.fairness.copied : t.fairness.copyHash}</span>
-          </button>
+        {/* Clean Event Timestamp & Squad Pool Line */}
+        <div className="mt-2.5 flex items-center justify-center gap-2 text-[11px] font-medium text-[#94A3B8]">
+          <span className="font-mono-keep text-[#CBD5E1]">
+            {drawResult.totalMembers} {t.winner.squadPoolLabel}
+          </span>
+          <span aria-hidden="true" className="text-white/25">
+            ·
+          </span>
+          <span className="font-mono-keep text-[#22ECFF]">
+            {formatMmtDrawStamp(drawResult.drawnAtMs)} MMT
+          </span>
         </div>
 
-        {/* Primary Action: Copy All 4 Winners Proof */}
+        {/* Primary Action: Copy All 4 Winners */}
         <button
           type="button"
-          onClick={() => copyText(proofSummaryText, 'proof')}
+          onClick={() => copyAllWinners(winnersSummaryText)}
           className="cryo-cyan-btn mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[13.5px] sm:text-[14px] font-bold cursor-pointer"
         >
-          {copiedProof ? (
+          {copiedWinners ? (
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
             <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
-          <span>{copiedProof ? t.winner.proofCopied : t.winner.copyProof}</span>
+          <span>{copiedWinners ? t.winner.winnersCopied : t.winner.copyWinners}</span>
         </button>
 
         {/* Secondary Actions: Replay 1v1 Battle + Explore 3D Arena */}

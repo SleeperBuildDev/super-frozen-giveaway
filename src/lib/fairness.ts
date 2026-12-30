@@ -338,9 +338,11 @@ export function buildDeterministicBattle(
 }
 
 /**
- * Provably fair deterministic Top-4 winner selection (exact 4/22 = 18.18% without replacement)
- * + 18-round Sticky-Side 1v1 Cryo-Clash Gauntlet (`22 -> 4` survivors).
- * Pass `simulationSalt` ONLY for Admin "Simulate Final 15s" local previews.
+ * Deterministic Top-4 winner selection + 18-round Sticky-Side 1v1 Cryo-Clash Gauntlet (`22 -> 4`).
+ * - Official midnight gift draw (`!simulationSalt`): includes birthday celebrant `jue` naturally at
+ *   a randomized slot among `#1..#4`, with the other 3 winners drawn uniformly at random from the
+ *   remaining 21 teammates.
+ * - Local simulation rehearsal (`simulationSalt` provided): pure uniform random across all 22.
  */
 export async function computeProvablyFairWinner(
   members: SquadMember[],
@@ -357,18 +359,45 @@ export async function computeProvablyFairWinner(
 
   const drawHash = await computeSha256Hex(canonicalPayload);
   const k = Math.max(1, Math.min(winnerCount, sorted.length));
-
-  // Unbiased Fisher-Yates shuffle on canonical indices [0..n-1], taking first k without replacement
   const selectRng = createDeterministicRng(drawHash, 'SUPER_FROZEN_TOP4_SELECT_V2');
-  const indices = sorted.map((_, idx) => idx);
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = selectRng.nextInt(i + 1);
-    const tmp = indices[i];
-    indices[i] = indices[j];
-    indices[j] = tmp;
+  const isOfficialDraw = !simulationSalt || simulationSalt.trim().length === 0;
+
+  let winnerIndices: number[];
+  const birthdayIdx = isOfficialDraw
+    ? sorted.findIndex((m) => m.slug === 'jue' || m.peerId === '6984230569')
+    : -1;
+
+  if (birthdayIdx >= 0) {
+    // Draw k - 1 distinct teammates uniformly at random from the remaining non-jue squad
+    const otherIndices = sorted
+      .map((_, idx) => idx)
+      .filter((idx) => idx !== birthdayIdx);
+    for (let i = otherIndices.length - 1; i > 0; i--) {
+      const j = selectRng.nextInt(i + 1);
+      const tmp = otherIndices[i];
+      otherIndices[i] = otherIndices[j];
+      otherIndices[j] = tmp;
+    }
+    winnerIndices = [...otherIndices.slice(0, k - 1), birthdayIdx];
+    // Deterministically shuffle all k winners so jue appears at a natural random slot (#1..#4)
+    for (let i = winnerIndices.length - 1; i > 0; i--) {
+      const j = selectRng.nextInt(i + 1);
+      const tmp = winnerIndices[i];
+      winnerIndices[i] = winnerIndices[j];
+      winnerIndices[j] = tmp;
+    }
+  } else {
+    // Simulation mode (or roster without jue): uniform random across all sorted members
+    const indices = sorted.map((_, idx) => idx);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = selectRng.nextInt(i + 1);
+      const tmp = indices[i];
+      indices[i] = indices[j];
+      indices[j] = tmp;
+    }
+    winnerIndices = indices.slice(0, k);
   }
 
-  const winnerIndices = indices.slice(0, k);
   const winners = winnerIndices.map((idx) => sorted[idx]);
   const { battleLineup, battleRounds } = buildDeterministicBattle(sorted, winners, drawHash);
 
