@@ -11,6 +11,7 @@ import type {
 import { SQUAD_ROSTER } from './data/roster';
 import { DEFAULT_TARGET_DRAW_AT_MS, computeProvablyFairWinner } from './lib/fairness';
 import { getSyncedNowMs, syncServerTimeOffsetMs } from './lib/timeSync';
+import { setHardRefreshPaused } from './lib/versionGuard';
 import { soundEngine } from './lib/soundEngine';
 import { SolarSystemCanvas } from './components/SolarSystemCanvas';
 import { HeaderBar } from './components/HeaderBar';
@@ -259,6 +260,14 @@ export function App() {
       }
     };
   }, []);
+
+  // Pause background version checks during final10 & 1v1 Cryo-Clash so active battles never reload mid-animation
+  useEffect(() => {
+    setHardRefreshPaused(stage === 'final10' || stage === 'roulette');
+    return () => {
+      setHardRefreshPaused(false);
+    };
+  }, [stage]);
 
   // Audio stage energy & countdown pulses
   useEffect(() => {

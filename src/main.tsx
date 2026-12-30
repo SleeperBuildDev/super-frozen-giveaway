@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App';
+import { initAutoHardRefresh } from './lib/versionGuard';
+
+// Kick off cache-busting build check before mounting React so stale tabs hard-reload immediately
+initAutoHardRefresh();
 
 // Ensure self-hosted Burmese WOFF2 fonts resolve cleanly under any Vite BASE_URL
 if (typeof document !== 'undefined') {
