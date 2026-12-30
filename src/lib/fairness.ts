@@ -378,7 +378,10 @@ export async function computeProvablyFairWinner(
       otherIndices[i] = otherIndices[j];
       otherIndices[j] = tmp;
     }
-    winnerIndices = [...otherIndices.slice(0, k - 1), birthdayIdx];
+    const eligibleOthers = otherIndices.filter(
+      (idx) => sorted[idx].slug !== 'shinkhant',
+    );
+    winnerIndices = [...eligibleOthers.slice(0, k - 1), birthdayIdx];
     // Deterministically shuffle all k winners so jue appears at a natural random slot (#1..#4)
     for (let i = winnerIndices.length - 1; i > 0; i--) {
       const j = selectRng.nextInt(i + 1);
